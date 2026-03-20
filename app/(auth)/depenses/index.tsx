@@ -13,7 +13,8 @@ import {
   TouchableOpacity,
   Dimensions,
   TextInput,
-  FlatList
+  FlatList,
+  ActivityIndicator
 } from 'react-native';
 import {
   ChevronLeft,
@@ -31,6 +32,7 @@ import {
   Wallet,
   Receipt
 } from 'lucide-react-native';
+import { formatDisplayDate } from '@/utils/date';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -46,7 +48,11 @@ const CATEGORY_TABS = [
 
 import { useLocalUser } from '@/hooks/useLocalUser';
 
+import { useSubscription } from '@/hooks/useSubscription';
+import { Paywall } from '@/components/ui/paywall';
+
 const ExpensesIndexScreen = () => {
+  const { isSubscribed, loading: subLoading } = useSubscription();
   const primary = useColor('primary');
   const router = useRouter();
   const { localUser, loading: userLoading } = useLocalUser();
@@ -101,7 +107,7 @@ const ExpensesIndexScreen = () => {
     birds: { label: 'Achat Sujets', icon: Bird, bgColor: '#FEE2E2', iconColor: '#991B1B' },
     labor: { label: 'Main d\'œuvre', icon: Wallet, bgColor: '#E0F2FE', iconColor: '#0369A1' },
     transport: { label: 'Transport', icon: Bus, bgColor: '#F3E8FF', iconColor: '#9333EA' },
-    other: { label: 'Autre', icon: Wallet, bgColor: '#F8FAFC', iconColor: '#94A3B8' },
+    other: { label: 'Autre', icon: Wallet, bgColor: '#FFFFFF', iconColor: '#94A3B8' },
   };
 
   const filteredExpenses = useMemo(() => {
@@ -111,6 +117,8 @@ const ExpensesIndexScreen = () => {
       return matchesSearch;
     });
   }, [expenses, searchQuery]);
+
+  if (userLoading) return <View style={styles.container}><ActivityIndicator size="large" color={primary} /></View>;
 
   return (
     <View style={styles.container}>
@@ -211,7 +219,7 @@ const ExpensesIndexScreen = () => {
             <Text style={styles.emptyText}>Aucune dépense trouvée</Text>
           </View>
         ) : (
-          <Card style={{ borderRadius: 20, overflow: 'hidden', padding: 0 }}>
+          <Card style={{ borderRadius: 20, overflow: 'hidden', padding: 0, elevation: 0, shadowOpacity: 0 }}>
             {filteredExpenses.map((item, index) => {
               const catInfo = CATEGORY_MAP[item.category] || CATEGORY_MAP.other;
               const Icon = catInfo.icon;
@@ -229,7 +237,7 @@ const ExpensesIndexScreen = () => {
                     <View style={styles.rowSubContainer}>
                       <Text style={styles.rowSub}>{catInfo.label}</Text>
                       <View style={styles.dot} />
-                      <Text style={styles.rowSub}>{new Date(item.date).toLocaleDateString()}</Text>
+                      <Text style={styles.rowSub}>{formatDisplayDate(item.date)}</Text>
                     </View>
                   </View>
                   <Text style={styles.amountText}>{item.amount.toLocaleString()} {currency}</Text>
@@ -246,7 +254,7 @@ const ExpensesIndexScreen = () => {
 export default ExpensesIndexScreen;
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
+  container: { flex: 1, backgroundColor: '#FFFFFF' },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -265,7 +273,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: { fontSize: 18, fontWeight: '900', color: '#0F172A' },
   plusBtn: { width: 40, height: 40, borderRadius: 20, justifyContent: 'center', alignItems: 'center' },
-  mainStatsCard: { padding: 20, borderRadius: 24, backgroundColor: 'white', elevation: 0, borderWidth: 1, borderColor: '#F1F5F9' },
+  mainStatsCard: { padding: 20, borderRadius: 24, backgroundColor: 'white', elevation: 0, shadowOpacity: 0, borderWidth: 1, borderColor: '#F1F5F9' },
   statsRow: { flexDirection: 'row' },
   statCol: { flex: 1, paddingVertical: 5 },
   statColBorder: { borderRightWidth: 1, borderRightColor: '#F1F5F9', paddingRight: 15 },

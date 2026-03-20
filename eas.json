@@ -1,0 +1,31 @@
+{
+  "cli": {
+    "version": ">= 18.1.0",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal"
+    },
+    "preview": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_CONVEX_URL": "https://sensible-firefly-525.convex.cloud",
+        "EXPO_PUBLIC_CONVEX_SITE_URL": "https://sensible-firefly-525.convex.site",
+        "EXPO_PUBLIC_AUTH_GOOGLE_ID": "370353608150-r97810ssiarp4tl3p5ktk7volddn1k5p.apps.googleusercontent.com"
+      }
+    },
+    "production": {
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_CONVEX_URL": "https://sensible-firefly-525.convex.cloud",
+        "EXPO_PUBLIC_CONVEX_SITE_URL": "https://sensible-firefly-525.convex.site",
+        "EXPO_PUBLIC_AUTH_GOOGLE_ID": "370353608150-r97810ssiarp4tl3p5ktk7volddn1k5p.apps.googleusercontent.com"
+      }
+    }
+  }
+}

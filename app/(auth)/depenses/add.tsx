@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Picker } from '@/components/ui/picker';
 import { DatePicker } from '@/components/ui/date-picker';
+import { formatLocalISO } from '@/utils/date';
 import { useColor } from '@/hooks/useColor';
 import { useRouter } from 'expo-router';
 import {
@@ -15,7 +16,10 @@ import {
   StyleSheet,
   Platform,
   TouchableOpacity,
+  TouchableWithoutFeedback,
+  Keyboard,
 } from 'react-native';
+import { AvoidKeyboard } from '@/components/ui/avoid-keyboard';
 import {
   ChevronLeft,
   ClipboardCheck,
@@ -34,6 +38,8 @@ const EXPENSE_CATEGORIES = [
 ];
 
 import { useLocalUser } from '@/hooks/useLocalUser';
+import { useSubscription } from '@/hooks/useSubscription';
+import { Paywall } from '@/components/ui/paywall';
 
 const AddExpenseScreen = () => {
   const primary = useColor('primary');
@@ -46,6 +52,8 @@ const AddExpenseScreen = () => {
   const [amount, setAmount] = useState('');
   const [description, setDescription] = useState('');
   const [lots, setLots] = useState<any[]>([]);
+  const [expenseCount, setExpenseCount] = useState(0);
+  const { isSubscribed, loading: subLoading } = useSubscription();
   const db = useSQLiteContext();
 
   useEffect(() => {
@@ -58,8 +66,11 @@ const AddExpenseScreen = () => {
     try {
       const res: any[] = await db.getAllAsync('SELECT id, title FROM batches WHERE status = "active" AND userId = ?', [userId]);
       setLots([{ id: 'global', title: 'Global Ferme (Aucun lot)' }, ...res]);
+
+      const countRes: any = await db.getFirstAsync('SELECT COUNT(*) as count FROM expenses WHERE userId = ?', [userId]);
+      setExpenseCount(countRes?.count || 0);
     } catch (error) {
-      console.error('Error loading lots:', error);
+      console.error('Error loading data:', error);
     }
   };
 
@@ -78,7 +89,7 @@ const AddExpenseScreen = () => {
           category,
           description || category,
           parseFloat(amount),
-          date.toISOString().split('T')[0],
+          formatLocalISO(date),
           description,
           lot === 'global' ? null : parseInt(lot)
         ]
@@ -93,101 +104,109 @@ const AddExpenseScreen = () => {
   const lotOptions = lots.map(l => ({ label: l.title, value: l.id.toString() }));
 
   return (
-    <View style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
-          <ChevronLeft size={20} color={primary} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Nouvelle Dépense</Text>
-        <View style={{ width: 40 }} />
-      </View>
-
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View style={styles.statusBanner}>
-          <View style={styles.iconCircle}>
-            <Receipt size={24} color={primary} />
-          </View>
-          <View style={{ flex: 1, marginLeft: 15 }}>
-            <Text style={styles.bannerTitle}>Gestion Budgétaire</Text>
-            <Text style={styles.bannerSub}>Enregistrez vos factures pour suivre votre rentabilité.</Text>
-          </View>
+    <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+      <View style={styles.container}>
+        <View style={styles.header}>
+          <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
+            <ChevronLeft size={20} color={primary} />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Nouvelle Dépense</Text>
+          <View style={{ width: 40 }} />
         </View>
 
-        {/* Catégorie */}
-        <View style={styles.section}>
-          <Text style={styles.sectionLabel}>CATÉGORIE DE DÉPENSE</Text>
-          <Picker
-            options={EXPENSE_CATEGORIES}
-            value={category}
-            onValueChange={setCategory}
-            variant="filled"
-          />
-        </View>
-
-        {/* Montant */}
-        <View style={styles.section}>
-          <Text style={styles.sectionLabel}>MONTANT TOTAL (FCFA/€)</Text>
-          <View style={styles.inputWithIcon}>
-            <View style={styles.prefixIcon}>
-              <Calculator size={20} color="#64748B" />
+        <ScrollView
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View style={styles.statusBanner}>
+            <View style={styles.iconCircle}>
+              <Receipt size={24} color={primary} />
             </View>
-            <Input
-              placeholder="0.00"
-              value={amount}
-              onChangeText={setAmount}
-              keyboardType="numeric"
-              inputStyle={styles.amountInput}
+            <View style={{ flex: 1, marginLeft: 15 }}>
+              <Text style={styles.bannerTitle}>Gestion Budgétaire</Text>
+              <Text style={styles.bannerSub}>Enregistrez vos factures pour suivre votre rentabilité.</Text>
+            </View>
+          </View>
+
+          {/* Catégorie */}
+          <View style={styles.section}>
+            <Text style={styles.sectionLabel}>CATÉGORIE DE DÉPENSE</Text>
+            <Picker
+              options={EXPENSE_CATEGORIES}
+              value={category}
+              onValueChange={setCategory}
+              variant="filled"
             />
           </View>
-        </View>
 
-        {/* Lot Associé */}
-        <View style={styles.section}>
-          <Text style={styles.sectionLabel}>LOT ASSOCIÉ (OPTIONNEL)</Text>
-          <Picker
-            options={lotOptions}
-            value={lot}
-            onValueChange={setLot}
-            variant="filled"
-          />
-        </View>
+          {/* Montant */}
+          <View style={styles.section}>
+            <Text style={styles.sectionLabel}>MONTANT TOTAL (FCFA/€)</Text>
+            <View style={styles.inputWithIcon}>
+              <View style={styles.prefixIcon}>
+                <Calculator size={20} color="#64748B" />
+              </View>
+              <Input
+                placeholder="0.00"
+                value={amount}
+                onChangeText={setAmount}
+                keyboardType="numeric"
+                inputStyle={styles.amountInput}
+              />
+            </View>
+          </View>
 
-        {/* Date */}
-        <View style={styles.section}>
-          <Text style={styles.sectionLabel}>DATE DE LA DÉPENSE</Text>
-          <DatePicker
-            value={date}
-            onChange={(d) => d && setDate(d)}
-            variant="filled"
-          />
-        </View>
+          {/* Lot Associé */}
+          <View style={styles.section}>
+            <Text style={styles.sectionLabel}>LOT ASSOCIÉ (OPTIONNEL)</Text>
+            <Picker
+              options={lotOptions}
+              value={lot}
+              onValueChange={setLot}
+              variant="filled"
+            />
+          </View>
 
-        {/* Description */}
-        <View style={styles.section}>
-          <Text style={styles.sectionLabel}>DESCRIPTION / NOTES</Text>
-          <Input
-            placeholder="Ex: Facture #842 - 5 sacs de démarrage..."
-            value={description}
-            onChangeText={setDescription}
-            type="textarea"
-            rows={3}
-            inputStyle={styles.textArea}
-          />
-        </View>
+          {/* Date */}
+          <View style={styles.section}>
+            <Text style={styles.sectionLabel}>DATE DE LA DÉPENSE</Text>
+            <DatePicker
+              value={date}
+              onChange={(d) => d && setDate(d)}
+              variant="filled"
+            />
+          </View>
 
-        <Button
-          onPress={handleSave}
-          style={[styles.saveBtn, { backgroundColor: primary }]}
-        >
-          <ClipboardCheck size={20} color="white" />
-          <Text style={styles.saveBtnText}>Enregistrer la Dépense</Text>
-        </Button>
+          {/* Description */}
+          <View style={styles.section}>
+            <Text style={styles.sectionLabel}>DESCRIPTION / NOTES</Text>
+            <Input
+              placeholder="Ex: Facture #842 - 5 sacs de démarrage..."
+              value={description}
+              onChangeText={setDescription}
+              type="textarea"
+              rows={3}
+              inputStyle={styles.textArea}
+            />
+          </View>
 
-        <View style={{ height: 40 }} />
-      </ScrollView>
-    </View>
+          <Button
+            onPress={handleSave}
+            style={[styles.saveBtn, { backgroundColor: primary }]}
+          >
+            <ClipboardCheck size={20} color="white" />
+            <Text style={styles.saveBtnText}>Enregistrer la Dépense</Text>
+          </Button>
+
+          <View style={{ height: 40 }} />
+        </ScrollView>
+        <AvoidKeyboard />
+      </View>
+    </TouchableWithoutFeedback>
   );
 };
+
 
 export default AddExpenseScreen;
 
@@ -213,7 +232,7 @@ const styles = StyleSheet.create({
   content: { padding: 24 },
   statusBanner: {
     flexDirection: 'row',
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#FFFFFF',
     padding: 20,
     borderRadius: 20,
     marginBottom: 30,
@@ -233,7 +252,7 @@ const styles = StyleSheet.create({
   inputWithIcon: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#FFFFFF',
     borderRadius: 16,
     borderWidth: 1,
     borderColor: '#E2E8F0',
@@ -244,7 +263,7 @@ const styles = StyleSheet.create({
     height: 100,
     textAlignVertical: 'top',
     paddingTop: 15,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#FFFFFF',
   },
   saveBtn: {
     height: 64,

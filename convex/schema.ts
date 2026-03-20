@@ -17,9 +17,24 @@ export default defineSchema({
     phoneVerificationTime: v.optional(v.float64()),
     isAnonymous: v.optional(v.boolean()),
     githubId: v.optional(v.number()),
+    password: v.optional(v.string()), // Pour les membres d'équipe
+    ownerId: v.optional(v.id('users')),
+    provider: v.optional(v.string()), // email, google, apple, etc.
+    subscriptionType: v.optional(v.string()), // freemium, premium, team, etc.
   })
     .index('email', ['email'])
-    .index('phone', ['phone']),
+    .index('phone', ['phone'])
+    .index('ownerId', ['ownerId']),
+
+  // Équipe / Partage d'abonnement
+  team: defineTable({
+    ownerId: v.id('users'),
+    memberId: v.id('users'),
+    role: v.string(), // 'member', etc.
+    createdAt: v.number(),
+  })
+    .index('by_owner', ['ownerId'])
+    .index('by_member', ['memberId']),
 
   // Metadata de synchronisation
   sync_metadata: defineTable({
@@ -43,41 +58,63 @@ export default defineSchema({
 
   batches: defineTable({
     userId: v.id('users'),
-    breedId: v.optional(v.id('breeds')),
+    breedId: v.string(), // On garde en string pour flexibilité (ID local ou Convex)
     title: v.string(),
-    startDate: v.string(), // ISO date
+    startDate: v.string(),
     initialQuantity: v.number(),
     currentQuantity: v.number(),
-    initialAge: v.number(),
-    status: v.string(), // 'active', etc.
-    lastUpdated: v.number(),
+    initialAge: v.optional(v.number()),
+    status: v.string(), // 'active', 'archived'
+    lastUpdated: v.optional(v.number()),
   }).index('by_user', ['userId']),
 
+  tasks: defineTable({
+    userId: v.id('users'), // Propriétaire de la ferme / Contexte
+    creatorId: v.id('users'),
+    assigneeId: v.id('users'),
+    batchId: v.optional(v.id('batches')),
+    title: v.string(),
+    description: v.string(),
+    date: v.string(), // ISO Date
+    time: v.string(), // HH:mm
+    status: v.string(), // 'pending', 'done', 'missed'
+    observations: v.optional(v.string()),
+    createdAt: v.number(),
+  })
+    .index('by_user', ['userId'])
+    .index('by_creator', ['creatorId'])
+    .index('by_assignee', ['assigneeId'])
+    .index('by_status', ['status']),
+
   egg_production: defineTable({
-    batchId: v.id('batches'),
+    userId: v.id('users'),
+    batchId: v.optional(v.id('batches')),
     date: v.string(),
     quantity: v.number(),
     rejectedQuantity: v.number(),
     feedConsumption: v.number(),
     observations: v.optional(v.string()),
-  }).index('by_batch', ['batchId']),
+  }).index('by_batch', ['batchId']).index('by_user', ['userId']),
 
   mortality: defineTable({
-    batchId: v.id('batches'),
+    userId: v.id('users'),
+    batchId: v.optional(v.id('batches')),
     date: v.string(),
     quantity: v.number(),
     cause: v.optional(v.string()),
     reason: v.optional(v.string()),
     observations: v.optional(v.string()),
-  }).index('by_batch', ['batchId']),
+  }).index('by_batch', ['batchId']).index('by_user', ['userId']),
 
   sales: defineTable({
-    batchId: v.id('batches'),
+    userId: v.id('users'),
+    batchId: v.optional(v.id('batches')),
     date: v.string(),
     quantity: v.number(),
     price: v.number(),
     customer: v.optional(v.string()),
-  }).index('by_batch', ['batchId']),
+    contact: v.optional(v.string()),
+  }).index('by_batch', ['batchId']).index('by_user', ['userId']),
 
   incubations: defineTable({
     userId: v.id('users'),
@@ -87,6 +124,11 @@ export default defineSchema({
     eggQuantity: v.number(),
     incubatorId: v.optional(v.string()),
     status: v.string(),
+    targetTemp: v.optional(v.number()),
+    targetHumidity: v.optional(v.number()),
+    hatchedQuantity: v.optional(v.number()),
+    hatchDate: v.optional(v.string()),
+    observations: v.optional(v.string()),
   }).index('by_user', ['userId']),
 
   incubation_adjustments: defineTable({
@@ -120,11 +162,12 @@ export default defineSchema({
   }).index('by_user', ['userId']),
 
   ai_scans: defineTable({
-    batchId: v.id('batches'),
+    userId: v.id('users'),
+    batchId: v.optional(v.id('batches')),
     diseaseLabel: v.string(),
-    confidence: v.number(),
+    confidence: v.optional(v.number()),
     imageUri: v.optional(v.string()),
-  }).index('by_batch', ['batchId']),
+  }).index('by_batch', ['batchId']).index('by_user', ['userId']),
 
   // Bibliothèques partagées ou personnalisées
   medications: defineTable({
@@ -211,4 +254,16 @@ export default defineSchema({
     advice: v.string(),
     sortOrder: v.number(),
   }).index('by_disease', ['diseaseSlug']),
+
+  subscriptions: defineTable({
+    userId: v.id('users'),
+    status: v.string(), // 'active', 'completed', 'expired', etc.
+    plan: v.string(),   // product name or ID
+    amount: v.number(),
+    currency: v.string(),
+    pulseId: v.string(), // Chariow sale ID
+    rawData: v.any(),    // Full pulse payload
+    createdAt: v.number(),
+    dateTimeExpiration: v.optional(v.number()),
+  }).index('by_user', ['userId']),
 });

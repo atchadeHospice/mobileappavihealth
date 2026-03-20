@@ -4,11 +4,14 @@ import { Platform } from 'react-native';
 import {
     registerForPushNotificationsAsync,
     scheduleDailyReminders,
-    scheduleProphylaxisReminders
+    scheduleProphylaxisReminders,
+    scheduleTaskReminders
 } from '../services/notificationService';
+import { useLocalUser } from '@/hooks/useLocalUser';
 
 export const NotificationManager = () => {
     const db = useSQLiteContext();
+    const { localUser } = useLocalUser();
 
     useEffect(() => {
         if (Platform.OS === 'web') return;
@@ -17,12 +20,13 @@ export const NotificationManager = () => {
             try {
                 const hasPermission = await registerForPushNotificationsAsync();
                 if (hasPermission) {
-                    // Rappels quotidiens fixes
+                    // 1. Rappels quotidiens fixes (Alimentation, Suivi)
                     await scheduleDailyReminders();
 
-                    // Rappels dynamiques (prophylaxie)
-                    if (db) {
+                    // 2. Rappels dynamiques (Prophylaxie & Tâches)
+                    if (db && localUser) {
                         await scheduleProphylaxisReminders(db);
+                        await scheduleTaskReminders(db, localUser.userId);
                     }
                 }
             } catch (error) {
@@ -31,7 +35,7 @@ export const NotificationManager = () => {
         };
 
         setup();
-    }, [db]);
+    }, [db, localUser]);
 
     return null; // Composant invisible
 };

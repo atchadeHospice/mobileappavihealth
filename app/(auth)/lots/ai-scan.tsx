@@ -24,16 +24,45 @@ import {
   CheckCircle2,
   Info
 } from 'lucide-react-native';
+import { useSubscription } from '@/hooks/useSubscription';
+import { Paywall } from '@/components/ui/paywall';
+import { useSQLiteContext } from 'expo-sqlite';
+import { useLocalUser } from '@/hooks/useLocalUser';
 
 export default function AiScanScreen() {
+  const { isSubscribed, plan, loading: subLoading } = useSubscription();
+  const { localUser } = useLocalUser();
+  const db = useSQLiteContext();
   const router = useRouter();
   const primary = useColor('primary');
   const textMuted = useColor('textMuted');
+
+
 
   const [image, setImage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [prediction, setPrediction] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
+  const [scanCount, setScanCount] = useState(0);
+
+  React.useEffect(() => {
+    if (localUser) {
+      loadScanCount();
+    }
+  }, [localUser]);
+
+  const loadScanCount = async () => {
+    if (!localUser?.userId) return;
+    try {
+      const res: any = await db.getFirstAsync(
+        "SELECT COUNT(*) as count FROM ai_scans WHERE userId = ? AND strftime('%Y-%m', createdAt) = strftime('%Y-%m', 'now')",
+        [localUser.userId]
+      );
+      setScanCount(res?.count || 0);
+    } catch (err) {
+      console.error('[AiScan] Error loading scan count:', err);
+    }
+  };
 
   const requestPermission = async () => {
     if (Platform.OS !== 'web') {
@@ -55,7 +84,7 @@ export default function AiScanScreen() {
 
     let result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
-      allowsEditing: true,
+      allowsEditing: false,
       quality: 0.8,
     });
 
@@ -72,7 +101,7 @@ export default function AiScanScreen() {
 
     let result = await ImagePicker.launchCameraAsync({
       mediaTypes: ['images'],
-      allowsEditing: true,
+      allowsEditing: false,
       quality: 0.8,
     });
 
@@ -84,7 +113,18 @@ export default function AiScanScreen() {
   };
 
   const analyzeImage = async () => {
-    if (!image) return;
+    if (!image || !localUser) return;
+
+    // Check limit before analysis
+    const currentScanLimit = isSubscribed ? 1000000 : 5;
+    if (scanCount >= currentScanLimit) {
+      Alert.alert(
+        "Limite Atteinte",
+        "Vous avez atteint votre limite de 5 scans gratuits. Abonnez-vous pour des scans illimités !",
+        [{ text: "Voir les Plans", onPress: () => router.push('/plans') }, { text: "Fermer", style: "cancel" }]
+      );
+      return;
+    }
 
     setLoading(true);
     setError(null);
@@ -93,19 +133,16 @@ export default function AiScanScreen() {
     try {
       const formData = new FormData();
 
-      // Preparation of file to be sent
       const filename = image.split('/').pop() || 'photo.jpg';
       const match = /\.(\w+)$/.exec(filename);
       const type = match ? `image/${match[1]}` : 'image/jpeg';
 
-      // React Native requires this format for FormData
       formData.append('file', {
         uri: Platform.OS === 'android' ? image : image.replace('file://', ''),
         name: filename,
         type: type,
       } as any);
 
-      // Using /predict as root / returns 405 on POST
       const response = await fetch('https://deaseasapi.vercel.app/predict', {
         method: 'POST',
         body: formData,
@@ -119,7 +156,28 @@ export default function AiScanScreen() {
       }
 
       const result = await response.json();
+      const confidence = (result.confidence || 0) * 100;
+
+      if (confidence <= 50) {
+        setError("La photo n'est pas assez claire ou la maladie n'a pas pu être détectée avec certitude. Veuillez envoyer une photo plus nette et bien éclairée pour éviter un mauvais diagnostic.");
+        setPrediction(null);
+        setLoading(false);
+        return;
+      }
+
       setPrediction(result);
+
+      // SAVE TO DB: Increment/Record the scan
+      try {
+        await db.runAsync(
+          'INSERT INTO ai_scans (userId, diseaseLabel, confidence, imageUri) VALUES (?, ?, ?, ?)',
+          [localUser.userId, result.prediction || result.label || 'Unknown', result.confidence || 0, image]
+        );
+        loadScanCount(); // Update the local counter
+      } catch (dbErr) {
+        console.error('[AiScan] Error saving scan to DB:', dbErr);
+      }
+
     } catch (err: any) {
       console.error('Scan Error:', err);
       setError("Impossible d'analyser l'image. Vérifiez votre connexion internet.");
@@ -184,6 +242,19 @@ export default function AiScanScreen() {
   };
 
   const diagnosis = getDiagnosisInfo(prediction);
+
+  const isScanLimitReached = !isSubscribed && scanCount >= 5;
+
+  if (subLoading) return <View style={styles.container}><ActivityIndicator size="large" color={primary} /></View>;
+
+  if (isScanLimitReached) {
+    return (
+      <Paywall
+        title="Limite de Scans Atteinte"
+        description="Vous avez utilisé vos 5 scans gratuits. Abonnez-vous pour profiter d'analyses de santé illimitées par IA."
+      />
+    );
+  }
 
   return (
     <View style={styles.container}>
@@ -326,7 +397,7 @@ export default function AiScanScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#FFFFFF',
   },
   header: {
     flexDirection: 'row',
@@ -336,11 +407,10 @@ const styles = StyleSheet.create({
     paddingTop: Platform.OS === 'ios' ? 60 : 40,
     paddingBottom: 16,
     backgroundColor: 'white',
-    elevation: 2,
+    elevation: 0,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 2,
+    shadowOpacity: 0,
+    shadowRadius: 0,
   },
   headerTitle: {
     fontSize: 18,
@@ -460,11 +530,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 32,
-    elevation: 4,
-    shadowColor: '#22C55E',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
+    elevation: 0,
+    shadowColor: '#000',
+    shadowOpacity: 0,
+    shadowRadius: 0,
   },
   analyzeBtnText: {
     color: 'white',
@@ -543,7 +612,7 @@ const styles = StyleSheet.create({
     textAlign: 'right',
   },
   treatmentBox: {
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#FFFFFF',
     padding: 16,
     borderRadius: 16,
     borderLeftWidth: 4,

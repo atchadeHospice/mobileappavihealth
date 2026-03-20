@@ -7,6 +7,7 @@ import { View } from '@/components/ui/view';
 import { Input } from '@/components/ui/input';
 import { Picker } from '@/components/ui/picker';
 import { DatePicker } from '@/components/ui/date-picker';
+import { formatLocalISO } from '@/utils/date';
 import { useColor } from '@/hooks/useColor';
 import { useRouter } from 'expo-router';
 import {
@@ -15,7 +16,8 @@ import {
   Platform,
   TouchableOpacity,
   Alert,
-  Dimensions
+  Dimensions,
+  ActivityIndicator
 } from 'react-native';
 import {
   Calendar,
@@ -33,6 +35,8 @@ import {
   Sparkles
 } from 'lucide-react-native';
 
+import { useSubscription } from '@/hooks/useSubscription';
+import { Paywall } from '@/components/ui/paywall';
 import { useLocalUser } from '@/hooks/useLocalUser';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
@@ -42,17 +46,19 @@ export default function AddLotScreen() {
   const primary = useColor('primary');
   const router = useRouter();
   const { localUser, loading: userLoading } = useLocalUser();
+  const { isSubscribed, plan, loading: subLoading } = useSubscription();
 
   const [breed, setBreed] = useState('');
   const [quantity, setQuantity] = useState('');
   const [launchDate, setLaunchDate] = useState<Date>(new Date());
   const [source, setSource] = useState('notre_ferme');
   const [house, setHouse] = useState('batiment_a');
-  const [estimatedDays, setEstimatedDays] = useState('45');
-  const [currentAge, setCurrentAge] = useState('0');
+  const [estimatedDays, setEstimatedDays] = useState('');
+  const [currentAge, setCurrentAge] = useState('');
   const [title, setTitle] = useState('');
   const [breedOptions, setBreedOptions] = useState<any[]>([]);
   const [currentStep, setCurrentStep] = useState(1);
+  const [lotCount, setLotCount] = useState(0);
 
   const db = useSQLiteContext();
 
@@ -64,6 +70,17 @@ export default function AddLotScreen() {
 
   const loadInitialData = async () => {
     await loadBreeds();
+    await loadLotCount();
+  };
+
+  const loadLotCount = async () => {
+    if (!localUser?.userId) return;
+    try {
+      const res: any = await db.getFirstAsync('SELECT COUNT(*) as count FROM batches WHERE userId = ? ', [localUser.userId]);
+      setLotCount(res?.count || 0);
+    } catch (error) {
+      console.error('[AddLot] Erreur chargement lotCount:', error);
+    }
   };
 
   const loadBreeds = async () => {
@@ -74,14 +91,15 @@ export default function AddLotScreen() {
       if (res.length === 0) {
         console.log('[AddLot] Aucune race trouvée, insertion des races par défaut...');
         await db.execAsync(`
-          INSERT OR IGNORE INTO breeds (id, name, type, characteristics) VALUES
-          (1, 'Goliath',   'Poulet de chair',  'Race à croissance rapide, bonne conformation.'),
-          (2, 'Viking',    'Poulet de chair',  'Robuste, adapté aux conditions tropicales.'),
-          (3, 'ISA Brown', 'Pondeuse',         'Excellente pondeuse, 300+ oeufs/an.'),
-          (4, 'Sasso',     'Poulet de chair',  'Race rustique, chair goûteuse.'),
-          (5, 'Local',     'Poulet local',     'Race locale adaptée au terroir.'),
-          (6, 'Cobb 500',  'Poulet de chair',  'Croissance très rapide, faible ICB.'),
-          (7, 'Ross 308',  'Poulet de chair',  'Standard international de la chair.');
+          INSERT OR IGNORE INTO breeds (name, type, characteristics) VALUES
+          ('Goliath',   'Poulet de chair',  'Race à croissance rapide, bonne conformation.'),
+          ('Viking',    'Poulet de chair',  'Robuste, adapté aux conditions tropicales.'),
+          ('ISA Brown', 'Pondeuse',         'Excellente pondeuse, 300+ oeufs/an.'),
+          ('Sasso',     'Poulet de chair',  'Race rustique, chair goûteuse.'),
+          ('Local',     'Poulet local',     'Race locale adaptée au terroir.'),
+          ('Cobb 500',  'Poulet de chair',  'Croissance très rapide, faible ICB.'),
+          ('Ross 308',  'Poulet de chair',  'Standard international de la chair.'),
+          ('Autres', 'N/A', 'N/A');
         `);
         res = await db.getAllAsync('SELECT id, name, type FROM breeds ORDER BY name');
       }
@@ -124,7 +142,7 @@ export default function AddLotScreen() {
 
       await db.runAsync(
         'INSERT INTO batches (userId, breedId, title, startDate, initialQuantity, currentQuantity, initialAge, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-        [localUser.userId, breed, title, launchDate.toISOString().split('T')[0], qty, qty, parseInt(currentAge) || 0, 'active']
+        [localUser.userId, breed, title, formatLocalISO(launchDate), qty, qty, parseInt(currentAge) || 0, 'active']
       );
 
       Alert.alert('Succès', 'Bande créée avec succès !');
@@ -136,16 +154,37 @@ export default function AddLotScreen() {
   };
 
   const sourceOptions = [
-    { label: 'Notre Ferme (Auto-production)', value: 'notre_ferme' },
-    { label: 'Accouveur Local', value: 'accouveur_local' },
-    { label: 'Marché / Fournisseur externe', value: 'externe' },
+    { label: 'Notre Ferme', value: 'notre_ferme' },
+    { label: 'Fournisseur externe', value: 'externe' },
   ];
 
   const houseOptions = [
     { label: 'Bâtiment A', value: 'batiment_a' },
     { label: 'Bâtiment B', value: 'batiment_b' },
     { label: 'Enclos Nord', value: 'enclos_nord' },
+    { label: 'Enclos Autre', value: 'enclos_autre' },
   ];
+
+
+  const currentLimit = !isSubscribed ? 1 : plan === 'plan_familial' ? 5 : 1000000;
+  const isLimitReached = lotCount >= currentLimit;
+
+  if (userLoading || subLoading) {
+    return (
+      <View style={styles.container}>
+        <ActivityIndicator size="large" color={primary} />
+      </View>
+    );
+  }
+
+  if (isLimitReached) {
+    return (
+      <Paywall
+        title="Limite de Lots Atteinte"
+        description={`Votre abonnement actuel vous permet de gérer jusqu'à ${currentLimit === 1 ? 'une seule bande' : currentLimit + ' bandes'} active(s). Passez à un forfait supérieur pour un accès illimité.`}
+      />
+    );
+  }
 
   const renderStepHeader = () => {
     const steps = [
@@ -307,7 +346,7 @@ export default function AddLotScreen() {
               <Card style={styles.formSection}>
                 <View style={styles.sectionHeader}>
                   <View style={[styles.sectionIcon, { backgroundColor: '#F0FDF4' }]}>
-                    <Home size={18} color="#22C55E" />
+                    <Home size={18} color={primary} />
                   </View>
                   <Text style={styles.sectionLabel}>LOGISTIQUE ET VALIDATION</Text>
                 </View>
@@ -367,8 +406,8 @@ export default function AddLotScreen() {
                 <Button
                   onPress={handleSave}
                   icon={ArrowRight}
-                  style={[{ flex: 2, height: 56, borderRadius: 16, backgroundColor: '#22C55E' }]}
-                >Confirmer et Lancer</Button>
+                  style={[{ flex: 1, height: 56, borderRadius: 16, backgroundColor: primary }]}
+                >Confirmer</Button>
               )}
             </View>
           </View>
@@ -379,7 +418,7 @@ export default function AddLotScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
+  container: { flex: 1, backgroundColor: '#FFFFFF' },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -415,7 +454,7 @@ const styles = StyleSheet.create({
   aiBanner: { backgroundColor: '#F0FDF4', borderRadius: 20, padding: 16, borderWidth: 1, borderColor: '#DCFCE7' },
   aiBannerContent: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   aiBannerText: { fontSize: 13, fontWeight: '700', color: '#166534', flex: 1 },
-  summaryCard: { backgroundColor: '#F8FAFC', borderRadius: 20, padding: 16, gap: 12 },
+  summaryCard: { backgroundColor: '#FFFFFF', borderRadius: 20, padding: 16, gap: 12 },
   summaryTitle: { fontSize: 14, fontWeight: '800', color: '#0F172A', marginBottom: 4 },
   summaryRow: { flexDirection: 'row', justifyContent: 'space-between' },
   summaryLabel: { fontSize: 13, color: '#64748B', fontWeight: '500' },

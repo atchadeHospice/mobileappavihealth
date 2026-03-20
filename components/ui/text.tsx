@@ -1,4 +1,5 @@
 import { useColor } from '@/hooks/useColor';
+import { Fonts } from '@/theme/colors';
 import { FONT_SIZE } from '@/theme/globals';
 import React, { forwardRef } from 'react';
 import {
@@ -33,6 +34,7 @@ export const Text = forwardRef<RNText, TextProps>(
     const getTextStyle = (): TextStyle => {
       const baseStyle: TextStyle = {
         color: textColor,
+        fontFamily: Fonts.sans,
       };
 
       switch (variant) {

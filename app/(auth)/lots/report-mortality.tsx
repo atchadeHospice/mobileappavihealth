@@ -6,6 +6,7 @@ import { Text } from '@/components/ui/text';
 import { View } from '@/components/ui/view';
 import { Picker } from '@/components/ui/picker';
 import { DatePicker } from '@/components/ui/date-picker';
+import { formatLocalISO } from '@/utils/date';
 import { useColor } from '@/hooks/useColor';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
@@ -97,7 +98,7 @@ export default function ReportMortalityScreen() {
     }
 
     try {
-      const dateStr = reportDate.toISOString().split('T')[0];
+      const dateStr = formatLocalISO(reportDate);
       await db.runAsync(
         'INSERT INTO mortality (userId, batchId, quantity, cause, date) VALUES (?, ?, ?, ?, ?)',
         [localUser.userId, selectedLot, deathCount, selectedCause, dateStr]
@@ -155,7 +156,7 @@ export default function ReportMortalityScreen() {
                 Si vous suspectez une maladie, lancez un Scan IA pour identifier la cause exacte et recevoir des conseils.
               </Text>
               <TouchableOpacity
-                style={styles.promoAction}
+                style={[styles.promoAction, { backgroundColor: primary }]}
                 onPress={() => router.push('/lots/ai-scan')}
               >
                 <Text style={styles.promoActionText}>Scanner maintenant</Text>
@@ -219,7 +220,7 @@ export default function ReportMortalityScreen() {
                     onPress={() => setSelectedCause(cause.id)}
                     style={[styles.causeItem, isSelected && styles.causeItemActive]}
                   >
-                    <View style={[styles.causeIconBox, { backgroundColor: isSelected ? cause.color : '#F8FAFC' }]}>
+                    <View style={[styles.causeIconBox, { backgroundColor: isSelected ? cause.color : '#FFFFFF' }]}>
                       <IconComponent size={20} color={isSelected ? 'white' : '#94A3B8'} />
                     </View>
                     <Text style={[styles.causeLabel, isSelected && styles.causeLabelActive]}>
@@ -267,7 +268,7 @@ export default function ReportMortalityScreen() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#FFFFFF',
   },
   container: {
     flex: 1,
@@ -293,7 +294,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 14,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#FFFFFF',
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
@@ -316,7 +317,7 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#FFFFFF',
   },
   scrollContent: {
     paddingBottom: 60,
@@ -367,7 +368,6 @@ const styles = StyleSheet.create({
   promoAction: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#10B981',
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderRadius: 12,
@@ -441,7 +441,7 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 24,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#FFFFFF',
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
@@ -480,7 +480,7 @@ const styles = StyleSheet.create({
   causeItemActive: {
     borderColor: '#0F172A',
     borderWidth: 1.5,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#FFFFFF',
   },
   causeIconBox: {
     width: 48,

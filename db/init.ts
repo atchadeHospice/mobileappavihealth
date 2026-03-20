@@ -5,7 +5,7 @@ import { type SQLiteDatabase } from 'expo-sqlite';
  * Toute la migration est dans UNE SEULE transaction exclusive pour éviter "database is locked".
  */
 export async function migrateDbIfNeeded(db: SQLiteDatabase) {
-  const DATABASE_VERSION = 10;
+  const DATABASE_VERSION = 26;
 
   // PRAGMA ne peut pas être dans une transaction — on les exécute avant
   await db.execAsync('PRAGMA journal_mode = WAL;');
@@ -47,7 +47,12 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase) {
       DROP TABLE IF EXISTS batches;
       DROP TABLE IF EXISTS settings;
       DROP TABLE IF EXISTS breeds;
+      DROP TABLE IF EXISTS subscriptions;
       DROP TABLE IF EXISTS sync_metadata;
+      DROP TABLE IF EXISTS suppliers;
+      DROP TABLE IF EXISTS employees;
+      DROP TABLE IF EXISTS team;
+      DROP TABLE IF EXISTS tasks;
       DROP TABLE IF EXISTS users;
     `);
 
@@ -68,21 +73,43 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase) {
         type TEXT NOT NULL DEFAULT 'Poulet',
         characteristics TEXT,
         createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE(name, type),
         FOREIGN KEY (userId) REFERENCES users (userId)
       );
 
       CREATE TABLE users (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         userId TEXT UNIQUE,
-        name TEXT NOT NULL,
-        email TEXT UNIQUE NOT NULL,
+        ownerId TEXT,
+        name TEXT,
+        email TEXT UNIQUE,
         password TEXT,
-        firebaseUid TEXT UNIQUE,
+        bio TEXT,
+        gender TEXT,
+        birthday INTEGER,
+        image TEXT,
+        emailVerificationTime REAL,
+        phoneVerificationTime REAL,
+        isAnonymous INTEGER DEFAULT 0,
+        githubId INTEGER,
+        role TEXT,
+        teamRoleId TEXT,
         provider TEXT DEFAULT 'email',
         subscriptionType TEXT DEFAULT 'freemium',
         lotLimit INTEGER DEFAULT 5,
         scanLimit INTEGER DEFAULT 1,
         createdAt DATETIME DEFAULT CURRENT_TIMESTAMP
+      );
+
+      CREATE TABLE team (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        convexId TEXT UNIQUE,
+        ownerId TEXT NOT NULL,
+        memberId TEXT NOT NULL,
+        role TEXT DEFAULT 'member',
+        createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (ownerId) REFERENCES users (userId),
+        FOREIGN KEY (memberId) REFERENCES users (userId)
       );
 
       CREATE TABLE settings (
@@ -144,6 +171,7 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase) {
         quantity INTEGER NOT NULL,
         price REAL NOT NULL,
         customer TEXT,
+        contact TEXT,
         FOREIGN KEY (userId) REFERENCES users (userId)
       );
 
@@ -157,6 +185,11 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase) {
         eggQuantity INTEGER NOT NULL,
         incubatorId TEXT,
         status TEXT DEFAULT 'active',
+        targetTemp REAL,
+        targetHumidity REAL,
+        hatchedQuantity INTEGER,
+        hatchDate DATE,
+        observations TEXT,
         FOREIGN KEY (userId) REFERENCES users (userId)
       );
 
@@ -208,6 +241,21 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase) {
         confidence REAL,
         imageUri TEXT,
         createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (userId) REFERENCES users (userId)
+      );
+
+      CREATE TABLE subscriptions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        convexId TEXT UNIQUE,
+        userId TEXT,
+        status TEXT,
+        plan TEXT,
+        amount REAL,
+        currency TEXT,
+        pulseId TEXT,
+        rawData TEXT,
+        createdAt INTEGER,
+        dateTimeExpiration INTEGER,
         FOREIGN KEY (userId) REFERENCES users (userId)
       );
 
@@ -301,6 +349,48 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase) {
         sortOrder INTEGER NOT NULL,
         FOREIGN KEY (diseaseSlug) REFERENCES diseases (slug)
       );
+
+      CREATE TABLE suppliers (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        userId TEXT NOT NULL,
+        name TEXT NOT NULL,
+        service TEXT NOT NULL,
+        phone TEXT,
+        email TEXT,
+        notes TEXT,
+        createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (userId) REFERENCES users (userId)
+      );
+
+      CREATE TABLE employees (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        userId TEXT NOT NULL,
+        name TEXT NOT NULL,
+        role TEXT NOT NULL,
+        phone TEXT,
+        notes TEXT,
+        createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (userId) REFERENCES users (userId)
+      );
+      
+      CREATE TABLE tasks (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        convexId TEXT UNIQUE,
+        userId TEXT NOT NULL,
+        creatorId TEXT NOT NULL,
+        assigneeId TEXT NOT NULL,
+        batchId TEXT,
+        title TEXT NOT NULL,
+        description TEXT NOT NULL,
+        date TEXT NOT NULL,
+        time TEXT NOT NULL,
+        status TEXT DEFAULT 'pending',
+        observations TEXT,
+        createdAt INTEGER NOT NULL,
+        FOREIGN KEY (userId) REFERENCES users (userId),
+        FOREIGN KEY (creatorId) REFERENCES users (userId),
+        FOREIGN KEY (assigneeId) REFERENCES users (userId)
+      );
     `);
 
     // ─────────────────────────────────────────
@@ -310,13 +400,23 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase) {
     // Races
     await txn.execAsync(`
       INSERT INTO breeds (id, name, type, characteristics, userId) VALUES
-      (1, 'Goliath',   'Poulet de chair',  'Race à croissance rapide, bonne conformation.', NULL),
-      (2, 'Viking',    'Poulet de chair',  'Robuste, adapté aux conditions tropicales.', NULL),
-      (3, 'ISA Brown', 'Pondeuse',         'Excellente pondeuse, 300+ oeufs/an.', NULL),
-      (4, 'Sasso',     'Poulet de chair',  'Race rustique, chair goûteuse.', NULL),
-      (5, 'Local',     'Poulet local',     'Race locale adaptée au terroir.', NULL),
-      (6, 'Cobb 500',  'Poulet de chair',  'Croissance très rapide, faible ICB.', NULL),
-      (7, 'Ross 308',  'Poulet de chair',  'Standard international de la chair.', NULL);
+      (1, 'Goliath',           'Poulet de chair',         'Race à croissance rapide, bonne conformation.', NULL),
+      (2, 'Viking',            'Poulet de chair',         'Robuste, adapté aux conditions tropicales.', NULL),
+      (3, 'Cobb 500',          'Poulet de chair',         'Croissance très rapide, faible ICB.', NULL),
+      (4, 'Ross 308',          'Poulet de chair',         'Standard international de la chair.', NULL),
+      (5, 'Sasso',             'Poulet de chair',         'Race rustique, chair goûteuse.', NULL),
+      (6, 'Kuroiler',          'Poulet de chair',         'Race mixte (chair et œufs), très rustique.', NULL),
+      (7, 'Noiler',            'Poulet de chair',         'Race performante adaptée à l''élevage villageois.', NULL),
+      (8, 'Poulet du Faso',    'Poulet de chair',         'Race locale de chair performante (Burkina Faso).', NULL),
+      (9, 'ISA Brown',         'Pondeuse',                'Excellente pondeuse, 300+ œufs/an.', NULL),
+      (10, 'Lohmann Brown',    'Pondeuse',                'Pondeuse rousse robuste et productive.', NULL),
+      (11, 'Hy-Line Brown',    'Pondeuse',                'Pondeuse efficace avec une excellente persistance.', NULL),
+      (12, 'Leghorn',          'Pondeuse',                'Pondeuse blanche méditerranéenne très productive.', NULL),
+      (13, 'Local amélioré',   'Poulet local',            'Sujet local sélectionné pour de meilleures performances.', NULL),
+      (14, 'Cou nu',           'Poulet local',            'Race rustique avec le cou dépourvu de plumes.', NULL),
+      (15, 'Coquelet',         'Poulet traditionnel',    'Jeune coq de race traditionnelle.', NULL),
+      (16, 'Bleu d''Hollande',  'Poulet traditionnel',    'Race traditionnelle à plumage gris bleuté.', NULL),
+      (17, 'Autre / Inconnu',  'Autre / Inconnu',         'À utiliser si la race n''est pas listée.', NULL);
     `);
 
     // Médicaments
@@ -429,6 +529,14 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase) {
       (22, 'J140',                21, 'Newcastle + Bronchite',              'Vaccin Newcastle + BI',         'Injection 1 dose IM',    'vaccine',      1, 'lasota-vaccine'),
       (23, 'Chaque mois',         22, 'Déparasitage systématique',          'Leva (rappel mensuel)',          'Eau de boisson',         'antiparasite', 0, 'leva'),
       (24, 'Après chaque vaccin', 23, 'Renfort immunitaire',                'Amin''Total (vitamines)',        'Eau de boisson',         'vitamin',      0, 'amin-total');
+    `);
+
+    // Notifications initiales
+    await txn.execAsync(`
+      INSERT INTO notifications (id, userId, title, message, status, frequency, scheduledAt) VALUES
+      (1, NULL, 'Rappel Alimentation', 'Il est 7h00. C''est l''heure du premier repas pour vos bandes.', 'pending', 'daily', 700),
+      (2, NULL, 'Rappel Alimentation', 'Il est 15h00. N''oubliez pas de distribuer le second repas.', 'pending', 'daily', 1500),
+      (3, NULL, 'Rappel de Notes',     'Il est 20h00. Avez-vous des notes ou des événements à enregistrer aujourd''hui ?', 'pending', 'daily', 2000);
     `);
 
     // Traitements

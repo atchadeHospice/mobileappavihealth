@@ -106,9 +106,7 @@ const ExpenseDetailScreen = () => {
           <ChevronLeft size={20} color={primary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Détails de Dépense</Text>
-        <TouchableOpacity style={styles.actionBtn} onPress={() => localUser && loadData(localUser.userId)}>
-          <Receipt size={20} color="#64748B" />
-        </TouchableOpacity>
+        <View style={{ width: 40 }} />
       </View>
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
@@ -223,7 +221,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0',
     justifyContent: 'center', alignItems: 'center',
   },
-  headerTitle: { fontSize: 18, fontWeight: '900', color: '#0F172A' },
+  headerTitle: { fontSize: 18, fontWeight: '900', color: '#0F172A', alignItems: 'center', justifyContent: 'center', textAlign: 'center' },
   actionBtn: { width: 40, height: 40, justifyContent: 'center', alignItems: 'center' },
   content: { padding: 24 },
   heroCard: {

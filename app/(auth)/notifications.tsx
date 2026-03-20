@@ -13,10 +13,12 @@ import {
 } from 'react-native';
 import {
   Bell,
-  Settings,
-  Info,
   ChevronLeft,
+  Info,
+  Settings,
+  Sparkles,
 } from 'lucide-react-native';
+import * as Notifications from 'expo-notifications';
 import { useSQLiteContext } from 'expo-sqlite';
 
 import { useLocalUser } from '@/hooks/useLocalUser';
@@ -31,6 +33,17 @@ export default function NotificationsScreen() {
   const [notifications, setNotifications] = useState<any[]>([]);
 
   useEffect(() => {
+    (async () => {
+      const { status: existingStatus } = await Notifications.getPermissionsAsync();
+      let finalStatus = existingStatus;
+      if (existingStatus !== 'granted') {
+        const { status } = await Notifications.requestPermissionsAsync();
+        finalStatus = status;
+      }
+    })();
+  }, []);
+
+  useEffect(() => {
     if (localUser) {
       loadNotifications(localUser.userId);
     }
@@ -38,13 +51,22 @@ export default function NotificationsScreen() {
 
   const loadNotifications = async (userId: string) => {
     try {
-      const res = await db.getAllAsync('SELECT * FROM notifications WHERE userId = ? ORDER BY createdAt DESC', [userId]);
+      const res = await db.getAllAsync('SELECT * FROM notifications WHERE userId = ? OR userId IS NULL ORDER BY id DESC', [userId]);
       setNotifications(res);
     } catch (error) {
       console.error('Error loading notifications:', error);
     }
   };
-
+  const handleTestNotification = async () => {
+    await Notifications.scheduleNotificationAsync({
+      content: {
+        title: "🔔 Test Notification AviHealth",
+        body: "Ceci est une notification de test qui n'est pas enregistrée en base de données.",
+        data: { data: 'goes here' },
+      },
+      trigger: null, // Immédiat
+    });
+  };
   return (
     <View style={styles.container}>
       {/* Header */}
@@ -53,14 +75,20 @@ export default function NotificationsScreen() {
           <ChevronLeft size={20} color={primary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Centre d'Activités</Text>
-        <TouchableOpacity style={styles.settingsBtn}>
-          <Settings size={20} color="#64748B" />
-        </TouchableOpacity>
+        <View style={{ width: 40 }} />
+
       </View>
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>DERNIÈRES ALERTES & NOTIFICATIONS</Text>
+          {/* <TouchableOpacity
+            style={[styles.testBtn, { backgroundColor: primary + '15' }]}
+            onPress={handleTestNotification}
+          >
+            <Sparkles size={14} color={primary} />
+            <Text style={[styles.testBtnText, { color: primary }]}>Tester Notification</Text>
+          </TouchableOpacity> */}
         </View>
 
         {notifications.length === 0 ? (
@@ -111,7 +139,7 @@ function NotificationCard({ title, description, time, icon, bgColor, isUrgent }:
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
+  container: { flex: 1, backgroundColor: '#FFFFFF' },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -131,8 +159,25 @@ const styles = StyleSheet.create({
   headerTitle: { fontSize: 18, fontWeight: '900', color: '#0F172A' },
   settingsBtn: { width: 40, height: 40, justifyContent: 'center', alignItems: 'center' },
   content: { padding: 20 },
-  sectionHeader: { marginBottom: 20 },
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 20
+  },
   sectionTitle: { fontSize: 11, fontWeight: '900', color: '#94A3B8', letterSpacing: 1 },
+  testBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 8,
+  },
+  testBtnText: {
+    fontSize: 11,
+    fontWeight: '800',
+  },
   notifItem: {
     flexDirection: 'row', gap: 15, padding: 16,
     backgroundColor: 'white', borderRadius: 20, marginBottom: 12,

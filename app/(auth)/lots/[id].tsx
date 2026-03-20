@@ -5,7 +5,7 @@ import { Card } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
 import { View } from '@/components/ui/view';
 import { useColor } from '@/hooks/useColor';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter, usePathname } from 'expo-router';
 import {
   ScrollView,
   StyleSheet,
@@ -15,6 +15,7 @@ import {
   Dimensions,
   ActivityIndicator
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
 import {
   ChevronLeft,
@@ -42,6 +43,9 @@ import {
   Users,
 } from 'lucide-react-native';
 import { useLocalUser } from '@/hooks/useLocalUser';
+import { useSubscription } from '@/hooks/useSubscription';
+import { Paywall } from '@/components/ui/paywall';
+import { Lock } from 'lucide-react-native';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const IS_DESKTOP = Platform.OS === 'web' && SCREEN_WIDTH > 768;
@@ -51,8 +55,24 @@ export default function BatchDetailsScreen() {
   const { id } = useLocalSearchParams();
   const primary = useColor('primary');
   const router = useRouter();
+  const pathname = usePathname();
   const db = useSQLiteContext();
+  const insets = useSafeAreaInsets();
   const { localUser, loading: userLoading } = useLocalUser();
+  const { isSubscribed, plan, loading: subLoading } = useSubscription();
+
+  const isEligible = useMemo(() => {
+    if (!isSubscribed || !plan) return false;
+    const p = plan.toLowerCase();
+    return (
+      p.includes('expert') ||
+      p.includes('semestr') ||
+      p.includes('6 mois') ||
+      p.includes('annu') ||
+      p.includes('premium') ||
+      p.includes('yearly')
+    );
+  }, [isSubscribed, plan]);
 
   const [isLoading, setIsLoading] = useState(true);
   const [batch, setBatch] = useState<any>(null);
@@ -65,6 +85,11 @@ export default function BatchDetailsScreen() {
       }
     }, [id, localUser])
   );
+
+  const handleRefresh = () => {
+    // Replace force le rechargement du segment actuel sans empiler de nouvelles pages
+    router.replace(pathname as any);
+  };
 
   const loadData = async (userId: string) => {
     try {
@@ -171,8 +196,8 @@ export default function BatchDetailsScreen() {
       {/* Header */}
       <View style={styles.header}>
         <View style={styles.headerLeading}>
-          <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
-            <ChevronLeft size={22} color="#0F172A" />
+          <TouchableOpacity style={[styles.backBtn, { backgroundColor: primary + '15' }]} onPress={() => router.back()}>
+            <ChevronLeft size={22} color="#d1d1d1ff" />
           </TouchableOpacity>
           <View>
             <Text style={styles.headerSubtitle}>FICHE TECHNIQUE</Text>
@@ -180,8 +205,8 @@ export default function BatchDetailsScreen() {
           </View>
         </View>
 
-        <TouchableOpacity style={styles.editBtn}>
-          <Pencil size={18} color="#64748B" />
+        <TouchableOpacity style={styles.editBtn} onPress={handleRefresh}>
+          <History size={22} color="#64748B" />
         </TouchableOpacity>
       </View>
 
@@ -220,7 +245,7 @@ export default function BatchDetailsScreen() {
             </View>
 
             <View style={styles.progressBarBg}>
-              <View style={[styles.progressBarFill, { width: `${progress}%`, backgroundColor: isActive ? '#22C55E' : '#94A3B8' }]} />
+              <View style={[styles.progressBarFill, { width: `${progress}%`, backgroundColor: isActive ? primary : '#94A3B8' }]} />
             </View>
 
             <View style={styles.popFooter}>
@@ -243,7 +268,7 @@ export default function BatchDetailsScreen() {
               icon={<CircleDollarSign size={20} color="#22C55E" />}
               color="#DCFCE7"
             />
-            <DetailStatCard
+            {/* <DetailStatCard
               label="INDICE CONS."
               value={batch.fcr}
               icon={<Activity size={20} color="#F59E0B" />}
@@ -257,6 +282,7 @@ export default function BatchDetailsScreen() {
               color="#EEF2FF"
               sub="Estimé"
             />
+            */}
             <DetailStatCard
               label="JOURS ACTIFS"
               value={`${batch.daysActive}j`}
@@ -286,12 +312,12 @@ export default function BatchDetailsScreen() {
               icon={<Skull size={22} color="#EF4444" />}
               onPress={() => router.push('/mortality-history' as any)}
             />
-            <NavMenuItem
+            {/* <NavMenuItem
               title="Analyse de Croissance"
               subtitle="Suivi des courbes de poids"
               icon={<TrendingUp size={22} color="#F59E0B" />}
               onPress={() => { }}
-            />
+            /> */}
           </View>
 
           {/* Actions secondaires */}
@@ -300,22 +326,22 @@ export default function BatchDetailsScreen() {
               <Archive size={18} color="#64748B" />
               <Text style={styles.secBtnText}>Archiver</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={[styles.secBtn, { borderColor: '#FEE2E2' }]} onPress={handleDeleteLot}>
+            {/* <TouchableOpacity style={[styles.secBtn, { borderColor: '#FEE2E2' }]} onPress={handleDeleteLot}>
               <Trash2 size={18} color="#EF4444" />
               <Text style={[styles.secBtnText, { color: '#EF4444' }]}>Supprimer</Text>
-            </TouchableOpacity>
+            </TouchableOpacity> */}
           </View>
 
         </View>
       </ScrollView>
 
       {/* Sticky Actions Footer */}
-      <View style={styles.stickyFooter}>
+      <View style={[styles.stickyFooter, { paddingBottom: Math.max(20, insets.bottom + 10) }]}>
         <TouchableOpacity
-          style={[styles.actionBtn, { backgroundColor: '#10B981' }]}
+          style={[styles.actionBtn, { backgroundColor: isEligible ? primary : '#94A3B8' }]}
           onPress={() => router.push({ pathname: '/lots/record-sale', params: { id: batch.id } })}
         >
-          <ShoppingCart size={20} color="white" />
+          {isEligible ? <ShoppingCart size={20} color="white" /> : <Lock size={20} color="white" />}
           <Text style={styles.actionBtnText}>VENTE</Text>
         </TouchableOpacity>
 
@@ -402,7 +428,7 @@ const styles = StyleSheet.create({
     borderColor: '#F1F5F9',
   },
   headerSubtitle: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '800',
     color: '#94A3B8',
     letterSpacing: 1.5,
@@ -452,7 +478,7 @@ const styles = StyleSheet.create({
     borderRadius: 3,
   },
   statusText: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '900',
     letterSpacing: 0.5,
   },
@@ -496,7 +522,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   popLabel: {
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '800',
     color: '#94A3B8',
     letterSpacing: 0.5,
@@ -511,7 +537,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   mortaliteLabel: {
-    fontSize: 11,
+    fontSize: 13,
     fontWeight: '800',
     color: '#94A3B8',
   },
@@ -541,7 +567,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   footerStatText: {
-    fontSize: 12,
+    fontSize: 14,
     color: '#64748B',
     fontWeight: '700',
   },
@@ -569,7 +595,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   perfLabel: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '900',
     color: '#94A3B8',
     letterSpacing: 0.5,
@@ -581,7 +607,7 @@ const styles = StyleSheet.create({
     color: '#0F172A',
   },
   perfSub: {
-    fontSize: 11,
+    fontSize: 13,
     color: '#94A3B8',
     fontWeight: '600',
     marginTop: 2,
@@ -669,7 +695,7 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
   },
   actionBtnText: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '900',
     color: 'white',
     letterSpacing: 0.5,

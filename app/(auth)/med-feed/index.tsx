@@ -12,10 +12,12 @@ import {
 import {
   Pill, Search, ChevronRight, ChevronLeft, FlaskConical,
   Shield, Zap, Info, Stethoscope,
-  CheckCircle, XCircle,
+  CheckCircle, XCircle, AlertCircle
 } from 'lucide-react-native';
 import { useSQLiteContext } from 'expo-sqlite';
 import { getImageSource } from '@/theme/images';
+import { useSubscription } from '@/hooks/useSubscription';
+import { Paywall } from '@/components/ui/paywall';
 
 // ─── TYPES ────────────────────────────────────────────────────────────────────
 
@@ -57,11 +59,11 @@ interface ProphylaxisItem {
 
 // ─── COULEURS PAR TYPE ────────────────────────────────────────────────────────
 const TYPE_META: Record<string, { bg: string; border: string; text: string; label: string }> = {
-  vitamin: { bg: '#FEF9C3', border: '#FDE047', text: '#854D0E', label: '🌿 Vitamine' },
-  antiparasite: { bg: '#FCE7F3', border: '#F9A8D4', text: '#9D174D', label: '🐛 Antiparasite' },
-  vaccine: { bg: '#EFF6FF', border: '#BFDBFE', text: '#1E40AF', label: '💉 Vaccin' },
-  antibiotic: { bg: '#FEE2E2', border: '#FCA5A5', text: '#991B1B', label: '⚗️ Antibiotique' },
-  disinfectant: { bg: '#F0FDF4', border: '#86EFAC', text: '#166534', label: '🧴 Désinfectant' },
+  vitamin: { bg: '#FEF9C3', border: '#FDE047', text: '#854D0E', label: 'Vitamine' },
+  antiparasite: { bg: '#FCE7F3', border: '#F9A8D4', text: '#9D174D', label: 'Antiparasite' },
+  vaccine: { bg: '#EFF6FF', border: '#BFDBFE', text: '#1E40AF', label: 'Vaccin' },
+  antibiotic: { bg: '#FEE2E2', border: '#FCA5A5', text: '#991B1B', label: 'Antibiotique' },
+  disinfectant: { bg: '#F0FDF4', border: '#86EFAC', text: '#166534', label: 'Désinfectant' },
 };
 
 function getMedIcon(type: string, icon?: string, size = 20, color = '#64748B') {
@@ -94,13 +96,13 @@ function MedCard({ item, primary, onPress }: { item: Medication; primary: string
           <View style={[styles.typeBadge, { backgroundColor: meta.bg, borderColor: meta.border }]}>
             <Text style={[styles.typeBadgeText, { color: meta.text }]}>{meta.label}</Text>
           </View>
-          {item.stock > 0
+          {/* {item.stock > 0
             ? <CheckCircle size={13} color="#22C55E" />
             : <XCircle size={13} color="#EF4444" />
           }
-          <Text style={{ fontSize: 10, fontWeight: '800', color: item.stock > 0 ? '#22C55E' : '#EF4444' }}>
-            {item.stock > 0 ? 'EN STOCK' : 'RUPTURE'}
-          </Text>
+          <Text style={{ fontSize: 12, fontWeight: '800', color: item.stock > 0 ? '#22C55E' : '#EF4444' }}>
+            {item.stock > 0 ? 'STOCK' : 'RUPTURE'}
+          </Text> */}
         </View>
       </View>
       <ChevronRight size={18} color="#CBD5E1" />
@@ -110,7 +112,25 @@ function MedCard({ item, primary, onPress }: { item: Medication; primary: string
 
 // ─── COMPONENT ────────────────────────────────────────────────────────────────
 export default function MedFeedScreen() {
+  const { isSubscribed, plan, loading: subLoading } = useSubscription();
   const primary = useColor('primary');
+
+  const isEligible = useMemo(() => {
+    if (!isSubscribed || !plan) return false;
+    const p = plan.toLowerCase();
+    // Accès autorisé pour Expert (semestriel), Annuel, ou mots-clés correspondants dans Chariow
+    return (
+      p.includes('monthly') ||
+      p.includes('mois') ||
+      p.includes('expert') ||
+      p.includes('semestr') ||
+      p.includes('6 mois') ||
+      p.includes('annu') ||
+      p.includes('premium') ||
+      p.includes('yearly')
+    );
+  }, [isSubscribed, plan]);
+
   const router = useRouter();
   const db = useSQLiteContext();
 
@@ -183,7 +203,7 @@ export default function MedFeedScreen() {
 
   if (loading && !refreshing) {
     return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F8FAFC', gap: 16 }}>
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#FFFFFF', gap: 16 }}>
         <ActivityIndicator size="large" color={primary} />
         <Text style={{ color: '#94A3B8', fontWeight: '700' }}>Chargement...</Text>
       </View>
@@ -191,7 +211,6 @@ export default function MedFeedScreen() {
   }
 
   if (subLoading) return <View style={styles.container}><ActivityIndicator size="large" color={primary} /></View>;
- if (!isSubscribed) return <Paywall title="Pharmacie & Nutrition" description="L'accès à la bibliothèque complète des médicaments et aux formules alimentaires optimisées est réservé aux abonnés Premium." />;
 
   return (
     <View style={styles.container}>
@@ -211,9 +230,9 @@ export default function MedFeedScreen() {
       <View style={styles.tabsWrapper}>
         <View style={styles.tabsContainer}>
           {([
-            { key: 'meds', label: 'Pharmacie', emoji: '💊' },
-            { key: 'prophylaxis', label: 'Prophylaxie', emoji: '📅' },
-            { key: 'feed', label: 'Nutrition', emoji: '🌽' },
+            { key: 'meds', label: 'Pharmacie' },
+            { key: 'prophylaxis', label: 'Prophylaxie' },
+            { key: 'feed', label: 'Nutrition' },
           ] as const).map(t => (
             <TouchableOpacity
               key={t.key}
@@ -221,7 +240,7 @@ export default function MedFeedScreen() {
               onPress={() => switchTab(t.key)}
             >
               <Text style={[styles.tabText, activeTab === t.key && { color: 'white' }]}>
-                {t.emoji} {t.label}
+                {t.label}
               </Text>
             </TouchableOpacity>
           ))}
@@ -257,10 +276,10 @@ export default function MedFeedScreen() {
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterChipsRow}>
               {[
                 { label: 'Tous', value: 'all' },
-                { label: '💉 Vaccins', value: 'vaccine' },
-                { label: '⚗️ Antibios', value: 'antibiotic' },
-                { label: '🌿 Vitamines', value: 'vitamin' },
-                { label: '🐛 Parasites', value: 'antiparasite' },
+                { label: 'Vaccins', value: 'vaccine' },
+                { label: 'Antibios', value: 'antibiotic' },
+                { label: 'Vitamines', value: 'vitamin' },
+                { label: 'Parasites', value: 'antiparasite' },
               ].map(f => (
                 <TouchableOpacity
                   key={f.value}
@@ -294,102 +313,136 @@ export default function MedFeedScreen() {
 
         {/* ──────────── ONGLET PROPHYLAXIE ──────────── */}
         {activeTab === 'prophylaxis' && (
-          <View style={styles.tabContent}>
-            <Text style={styles.countLabel}>{filteredProphylaxis.length} opération{filteredProphylaxis.length > 1 ? 's' : ''}</Text>
-            <View style={styles.timelineContainer}>
-              {filteredProphylaxis.length > 0 ? filteredProphylaxis.map((p, i) => (
-                <View key={p.id} style={styles.timelineItem}>
-                  <View style={styles.timelineLeft}>
-                    <View style={[styles.timelineDot, { backgroundColor: p.isVaccine === 1 ? '#22C55E' : primary }]} />
-                    {i < filteredProphylaxis.length - 1 && <View style={styles.timelineLine} />}
-                  </View>
-                  <View style={styles.prophCard}>
-                    <View style={styles.prophHeader}>
-                      <View style={[styles.prophTagDay]}>
-                        <Text style={styles.prophTagDayText}>{p.dayLabel}</Text>
-                      </View>
-                      <View style={[styles.prophIconBox, { backgroundColor: p.isVaccine === 1 ? '#F0FDF4' : primary + '12' }]}>
-                        {p.isVaccine === 1 ? <Zap size={15} color="#22C55E" /> : <Pill size={15} color={primary} />}
-                      </View>
-                    </View>
-                    <Text style={styles.prophOp}>{p.operation}</Text>
-                    {p.product ? <Text style={styles.prophProd}>{p.product}</Text> : null}
-                    {p.mode ? (
-                      <View style={styles.prophModeBadge}>
-                        <Text style={styles.prophModeText}>{p.mode}</Text>
-                      </View>
-                    ) : null}
-                  </View>
-                </View>
-              )) : (
-                <View style={styles.emptyState}>
-                  <Info size={40} color="#CBD5E1" />
-                  <Text style={styles.emptyText}>Aucun résultat.</Text>
-                </View>
-              )}
+          !isEligible ? (
+            <View style={styles.emptyContainer}>
+              <AlertCircle size={48} color="#94A3B8" />
+              <Text style={styles.emptyTitle}>Abonnement requis</Text>
+              <Text style={styles.emptySub}>
+                Le calendrier de prophylaxie est réservé aux abonnés.
+                Abonnez-vous pour protéger efficacement votre cheptel.
+              </Text>
+              <TouchableOpacity
+                style={[styles.premiumBtn, { backgroundColor: primary }]}
+                onPress={() => router.push('/plans' as any)}
+              >
+                <Text style={styles.premiumBtnText}>Voir les abonnements</Text>
+              </TouchableOpacity>
             </View>
-          </View>
+          ) : (
+            <View style={styles.tabContent}>
+              <Text style={styles.countLabel}>{filteredProphylaxis.length} opération{filteredProphylaxis.length > 1 ? 's' : ''}</Text>
+              <View style={styles.timelineContainer}>
+                {filteredProphylaxis.length > 0 ? filteredProphylaxis.map((p, i) => (
+                  <View key={p.id} style={styles.timelineItem}>
+                    <View style={styles.timelineLeft}>
+                      <View style={[styles.timelineDot, { backgroundColor: p.isVaccine === 1 ? '#22C55E' : primary }]} />
+                      {i < filteredProphylaxis.length - 1 && <View style={styles.timelineLine} />}
+                    </View>
+                    <View style={styles.prophCard}>
+                      <View style={styles.prophHeader}>
+                        <View style={[styles.prophTagDay]}>
+                          <Text style={styles.prophTagDayText}>{p.dayLabel}</Text>
+                        </View>
+                        <View style={[styles.prophIconBox, { backgroundColor: p.isVaccine === 1 ? '#F0FDF4' : primary + '12' }]}>
+                          {p.isVaccine === 1 ? <Zap size={15} color="#22C55E" /> : <Pill size={15} color={primary} />}
+                        </View>
+                      </View>
+                      <Text style={styles.prophOp}>{p.operation}</Text>
+                      {p.product ? <Text style={styles.prophProd}>{p.product}</Text> : null}
+                      {p.mode ? (
+                        <View style={styles.prophModeBadge}>
+                          <Text style={styles.prophModeText}>{p.mode}</Text>
+                        </View>
+                      ) : null}
+                    </View>
+                  </View>
+                )) : (
+                  <View style={styles.emptyState}>
+                    <Info size={40} color="#CBD5E1" />
+                    <Text style={styles.emptyText}>Aucun résultat.</Text>
+                  </View>
+                )}
+              </View>
+            </View>
+          )
         )}
 
         {/* ──────────── ONGLET ALIMENTATION ──────────── */}
         {activeTab === 'feed' && (
-          <View style={styles.tabContent}>
-            <View style={styles.stageTabs}>
-              {['Démarrage', 'Croissance', 'Pondeuse'].map(s => (
-                <TouchableOpacity
-                  key={s}
-                  onPress={() => setActiveFeedStage(s)}
-                  style={[styles.stageTab, activeFeedStage === s && { borderBottomColor: primary }]}
-                >
-                  <Text style={[styles.stageTabText, activeFeedStage === s && { color: primary, fontWeight: '900' }]}>{s}</Text>
-                </TouchableOpacity>
+          !isEligible ? (
+            <View style={styles.emptyContainer}>
+              <AlertCircle size={48} color="#94A3B8" />
+              <Text style={styles.emptyTitle}>Abonnement requis</Text>
+              <Text style={styles.emptySub}>
+                L'accès aux formules alimentaires optimisées est réservé aux abonnés.
+                Abonnez-vous pour maximiser vos rendements.
+              </Text>
+              <TouchableOpacity
+                style={[styles.premiumBtn, { backgroundColor: primary }]}
+                onPress={() => router.push('/plans' as any)}
+              >
+                <Text style={styles.premiumBtnText}>Voir les abonnements</Text>
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <View style={styles.tabContent}>
+              <View style={styles.stageTabs}>
+                {['Démarrage', 'Croissance', 'Pondeuse'].map(s => (
+                  <TouchableOpacity
+                    key={s}
+                    onPress={() => setActiveFeedStage(s)}
+                    style={[styles.stageTab, activeFeedStage === s && { borderBottomColor: primary }]}
+                  >
+                    <Text style={[styles.stageTabText, activeFeedStage === s && { color: primary, fontWeight: '900' }]}>{s}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              {filteredFeed.length === 0 && (
+                <View style={styles.emptyState}>
+                  <Info size={40} color="#CBD5E1" />
+                  <Text style={styles.emptyText}>Aucune formule pour ce stade.</Text>
+                </View>
+              )}
+
+              {filteredFeed.map(f => (
+                <Card key={f.id} style={styles.feedCard}>
+                  <View style={styles.feedHeader}>
+                    <View style={styles.feedIconBox}><FlaskConical size={22} color="#F59E0B" /></View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.feedName}>{f.name}</Text>
+                      <Text style={styles.feedStageLabel}>Stade {f.stage}</Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.nutriGrid}>
+                    {[
+                      { val: `${f.proteinPct}%`, label: 'PROTÉINES', color: '#3B82F6' },
+                      { val: `${f.calciumPct}%`, label: 'CALCIUM', color: '#F59E0B' },
+                      { val: `${Math.round(f.energyKcal)}`, label: 'KCAL/KG', color: '#22C55E' },
+                    ].map((n, i) => (
+                      <View key={i} style={[styles.nutriItem, i < 2 && styles.nutriDivider]}>
+                        <Text style={[styles.nutriVal, { color: n.color }]}>{n.val}</Text>
+                        <Text style={styles.nutriLabel}>{n.label}</Text>
+                      </View>
+                    ))}
+                  </View>
+
+                  <Text style={styles.feedDesc}>{f.description}</Text>
+
+                  <View style={styles.ingredientsSection}>
+                    <Text style={styles.ingredientsTitle}>Composition pour 100 kg :</Text>
+                    {parsedIngredients(f.ingredients).map((ing, idx) => (
+                      <View key={idx} style={[styles.ingRow, ing.highlight && styles.ingRowHighlight]}>
+                        <Text style={[styles.ingName, ing.highlight && styles.ingNameHighlight]}>{ing.item}</Text>
+                        <Text style={[styles.ingQty, ing.highlight && styles.ingQtyHighlight]}>{ing.qty}</Text>
+                      </View>
+                    ))}
+                  </View>
+                </Card>
               ))}
             </View>
-
-            {filteredFeed.length === 0 && (
-              <View style={styles.emptyState}>
-                <Info size={40} color="#CBD5E1" />
-                <Text style={styles.emptyText}>Aucune formule pour ce stade.</Text>
-              </View>
-            )}
-
-            {filteredFeed.map(f => (
-              <Card key={f.id} style={styles.feedCard}>
-                <View style={styles.feedHeader}>
-                  <View style={styles.feedIconBox}><FlaskConical size={22} color="#F59E0B" /></View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.feedName}>{f.name}</Text>
-                    <Text style={styles.feedStageLabel}>Stade {f.stage}</Text>
-                  </View>
-                </View>
-
-                <View style={styles.nutriGrid}>
-                  {[
-                    { val: `${f.proteinPct}%`, label: 'PROTÉINES', color: '#3B82F6' },
-                    { val: `${f.calciumPct}%`, label: 'CALCIUM', color: '#F59E0B' },
-                    { val: `${Math.round(f.energyKcal)}`, label: 'KCAL/KG', color: '#22C55E' },
-                  ].map((n, i) => (
-                    <View key={i} style={[styles.nutriItem, i < 2 && styles.nutriDivider]}>
-                      <Text style={[styles.nutriVal, { color: n.color }]}>{n.val}</Text>
-                      <Text style={styles.nutriLabel}>{n.label}</Text>
-                    </View>
-                  ))}
-                </View>
-
-                <Text style={styles.feedDesc}>{f.description}</Text>
-
-                <View style={styles.ingredientsSection}>
-                  <Text style={styles.ingredientsTitle}>Composition pour 100 kg :</Text>
-                  {parsedIngredients(f.ingredients).map((ing, idx) => (
-                    <View key={idx} style={[styles.ingRow, ing.highlight && styles.ingRowHighlight]}>
-                      <Text style={[styles.ingName, ing.highlight && styles.ingNameHighlight]}>{ing.item}</Text>
-                      <Text style={[styles.ingQty, ing.highlight && styles.ingQtyHighlight]}>{ing.qty}</Text>
-                    </View>
-                  ))}
-                </View>
-              </Card>
-            ))}
-          </View>
+          )
         )}
       </ScrollView>
     </View>
@@ -397,20 +450,20 @@ export default function MedFeedScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
+  container: { flex: 1, backgroundColor: '#FFFFFF' },
 
   // Header
   header: { padding: 20, paddingTop: Platform.OS === 'ios' ? 60 : 40, paddingBottom: 16, backgroundColor: 'white', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: '#F1F5F9' },
-  backBtn: { width: 44, height: 44, borderRadius: 14, backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#F1F5F9', justifyContent: 'center', alignItems: 'center' },
+  backBtn: { width: 44, height: 44, borderRadius: 14, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#F1F5F9', justifyContent: 'center', alignItems: 'center' },
   headerCenter: { flex: 1, alignItems: 'center' },
   headerTitle: { fontSize: 17, fontWeight: '900', color: '#0F172A' },
-  headerSubtitle: { fontSize: 11, color: '#94A3B8', fontWeight: '600', marginTop: 2 },
+  headerSubtitle: { fontSize: 13, color: '#94A3B8', fontWeight: '600', marginTop: 2 },
 
   // Tabs
   tabsWrapper: { backgroundColor: 'white', paddingHorizontal: 16, paddingBottom: 16 },
   tabsContainer: { flexDirection: 'row', backgroundColor: '#F1F5F9', borderRadius: 16, padding: 4, gap: 2 },
   tab: { flex: 1, paddingVertical: 10, borderRadius: 12, justifyContent: 'center', alignItems: 'center' },
-  tabText: { fontSize: 11, fontWeight: '800', color: '#64748B', textAlign: 'center' },
+  tabText: { fontSize: 13, fontWeight: '800', color: '#64748B', textAlign: 'center' },
 
   // Search
   searchSection: { paddingHorizontal: 16, paddingVertical: 12 },
@@ -419,22 +472,22 @@ const styles = StyleSheet.create({
 
   // Content
   tabContent: { paddingHorizontal: 16, paddingTop: 0, paddingBottom: 24 },
-  countLabel: { fontSize: 11, fontWeight: '900', color: '#94A3B8', letterSpacing: 0.5, marginBottom: 12, marginTop: 8 },
+  countLabel: { fontSize: 13, fontWeight: '900', color: '#94A3B8', letterSpacing: 0.5, marginBottom: 12, marginTop: 8 },
 
   // Medication filters
   filterChipsRow: { gap: 8, paddingBottom: 12, paddingTop: 4 },
-  filterChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12, backgroundColor: 'white', borderWidth: 1, borderColor: '#E2E8F0' },
-  filterChipText: { fontSize: 12, fontWeight: '800', color: '#64748B' },
+  filterChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12, backgroundColor: 'white' },
+  filterChipText: { fontSize: 14, fontWeight: '800', color: '#64748B' },
 
   // Medication cards with image
   resultsGrid: { gap: 12 },
-  medCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'white', padding: 14, borderRadius: 20, borderWidth: 1, borderColor: '#F1F5F9', gap: 14, elevation: 1, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.04, shadowRadius: 6 },
+  medCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'white', padding: 14, borderRadius: 20, borderWidth: 1, borderColor: '#F1F5F9', gap: 14 },
   medImageBox: { width: 56, height: 56, borderRadius: 16, justifyContent: 'center', alignItems: 'center', borderWidth: 1, overflow: 'hidden' },
   medImage: { width: '100%', height: '100%' },
   medName: { fontSize: 14, fontWeight: '900', color: '#0F172A' },
-  medSub: { fontSize: 11, color: '#64748B', fontWeight: '500' },
-  typeBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, borderWidth: 1 },
-  typeBadgeText: { fontSize: 9, fontWeight: '900' },
+  medSub: { fontSize: 13, color: '#64748B', fontWeight: '500' },
+  typeBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 },
+  typeBadgeText: { fontSize: 11, fontWeight: '900' },
 
   // Prophylaxis timeline
   timelineContainer: { paddingLeft: 4 },
@@ -442,15 +495,15 @@ const styles = StyleSheet.create({
   timelineLeft: { alignItems: 'center', width: 16, paddingTop: 4 },
   timelineDot: { width: 12, height: 12, borderRadius: 6, borderWidth: 2, borderColor: 'white', marginBottom: 4 },
   timelineLine: { width: 2, flex: 1, backgroundColor: '#E2E8F0', borderRadius: 1 },
-  prophCard: { flex: 1, backgroundColor: 'white', borderRadius: 20, padding: 16, gap: 6, borderWidth: 1, borderColor: '#F1F5F9', elevation: 1, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.04, shadowRadius: 6 },
+  prophCard: { flex: 1, backgroundColor: 'white', borderRadius: 20, padding: 16, gap: 6, borderWidth: 1, borderColor: '#F1F5F9' },
   prophHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 },
   prophTagDay: { backgroundColor: '#EFF6FF', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },
-  prophTagDayText: { fontSize: 11, fontWeight: '900', color: '#1D4ED8' },
+  prophTagDayText: { fontSize: 13, fontWeight: '900', color: '#1D4ED8' },
   prophIconBox: { width: 28, height: 28, borderRadius: 8, justifyContent: 'center', alignItems: 'center' },
   prophOp: { fontSize: 14, fontWeight: '900', color: '#0F172A' },
   prophProd: { fontSize: 12, fontWeight: '600', color: '#64748B' },
-  prophModeBadge: { alignSelf: 'flex-start', backgroundColor: '#F8FAFC', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, borderWidth: 1, borderColor: '#E2E8F0', marginTop: 4 },
-  prophModeText: { fontSize: 10, fontWeight: '800', color: '#94A3B8' },
+  prophModeBadge: { alignSelf: 'flex-start', backgroundColor: '#FFFFFF', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, marginTop: 4 },
+  prophModeText: { fontSize: 12, fontWeight: '800', color: '#94A3B8' },
 
   // Feed
   stageTabs: { flexDirection: 'row', gap: 24, marginBottom: 20, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: '#F1F5F9' },
@@ -460,17 +513,17 @@ const styles = StyleSheet.create({
   feedHeader: { flexDirection: 'row', gap: 14, alignItems: 'center', marginBottom: 18 },
   feedIconBox: { width: 48, height: 48, borderRadius: 14, backgroundColor: '#FFF7ED', justifyContent: 'center', alignItems: 'center' },
   feedName: { fontSize: 16, fontWeight: '900', color: '#0F172A' },
-  feedStageLabel: { fontSize: 11, color: '#F59E0B', fontWeight: '900', marginTop: 2 },
-  nutriGrid: { flexDirection: 'row', backgroundColor: '#F8FAFC', borderRadius: 16, padding: 14, marginBottom: 16 },
+  feedStageLabel: { fontSize: 13, color: '#F59E0B', fontWeight: '900', marginTop: 2 },
+  nutriGrid: { flexDirection: 'row', backgroundColor: '#FFFFFF', borderRadius: 16, padding: 14, marginBottom: 16 },
   nutriItem: { flex: 1, alignItems: 'center', gap: 4 },
   nutriDivider: { borderRightWidth: 1, borderRightColor: '#E2E8F0' },
   nutriVal: { fontSize: 18, fontWeight: '900' },
-  nutriLabel: { fontSize: 9, fontWeight: '900', color: '#94A3B8' },
+  nutriLabel: { fontSize: 11, fontWeight: '900', color: '#94A3B8' },
   feedDesc: { fontSize: 13, color: '#64748B', lineHeight: 20, marginBottom: 16, fontWeight: '500' },
   ingredientsSection: { gap: 6 },
   ingredientsTitle: { fontSize: 12, fontWeight: '900', color: '#0F172A', marginBottom: 6 },
-  ingRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8, paddingHorizontal: 10, borderRadius: 8, backgroundColor: '#F8FAFC' },
-  ingRowHighlight: { backgroundColor: '#FFFBEB', borderWidth: 1, borderColor: '#FDE68A' },
+  ingRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8, paddingHorizontal: 10, borderRadius: 8, backgroundColor: '#FFFFFF' },
+  ingRowHighlight: { backgroundColor: '#FFFBEB', borderRadius: 8 },
   ingName: { fontSize: 13, color: '#475569', fontWeight: '600' },
   ingNameHighlight: { fontWeight: '800', color: '#D97706' },
   ingQty: { fontSize: 13, fontWeight: '700', color: '#0F172A' },
@@ -478,4 +531,38 @@ const styles = StyleSheet.create({
 
   emptyState: { paddingVertical: 40, alignItems: 'center', gap: 12 },
   emptyText: { color: '#94A3B8', fontWeight: '600', fontSize: 13 },
+
+  // Locked State Style
+  emptyContainer: {
+    padding: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 16,
+    paddingTop: 80,
+  },
+  emptyTitle: {
+    fontSize: 20,
+    fontWeight: '900',
+    color: '#0F172A',
+    marginTop: 8,
+  },
+  emptySub: {
+    fontSize: 14,
+    color: '#64748B',
+    textAlign: 'center',
+    lineHeight: 22,
+    fontWeight: '500',
+    paddingHorizontal: 20,
+  },
+  premiumBtn: {
+    paddingHorizontal: 24,
+    paddingVertical: 14,
+    borderRadius: 16,
+    marginTop: 10,
+  },
+  premiumBtnText: {
+    color: 'white',
+    fontWeight: '900',
+    fontSize: 15,
+  },
 });

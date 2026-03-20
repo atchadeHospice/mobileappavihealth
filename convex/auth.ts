@@ -73,6 +73,9 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
   ],
   callbacks: {
     async redirect({ redirectTo }) {
+      console.log('Redirecting to:', redirectTo);
+      if (!redirectTo) return process.env.SITE_URL || 'http://localhost:3000';
+
       const siteUrl = process.env.SITE_URL;
       const expoUrl = process.env.EXPO_URL;
 
@@ -85,7 +88,8 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
         return redirectTo;
       }
 
-      throw new Error(`Invalid redirectTo URI ${redirectTo}`);
+      console.warn('Invalid redirect URI:', redirectTo);
+      return process.env.SITE_URL || 'http://localhost:3000';
     },
   },
 });

@@ -31,6 +31,7 @@ import {
   Activity,
   Calendar
 } from 'lucide-react-native';
+import { formatDisplayDate } from '@/utils/date';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const IS_DESKTOP = Platform.OS === 'web' && SCREEN_WIDTH > 768;
@@ -51,7 +52,7 @@ const CAUSE_BG: Record<string, string> = {
   stress: '#FFF7ED',
   accident: '#FFFBEB',
   alimentation: '#EEF2FF',
-  inconnu: '#F8FAFC',
+  inconnu: '#FFFFFF',
 };
 
 const CAUSE_LABELS: Record<string, string> = {
@@ -124,13 +125,14 @@ export default function MortalityHistoryScreen() {
       const totalRes: any = await db.getFirstAsync('SELECT SUM(quantity) as total FROM mortality WHERE userId = ?', [userId]);
       const mostFreqCause: any = await db.getFirstAsync('SELECT cause, COUNT(*) as count FROM mortality WHERE userId = ? GROUP BY cause ORDER BY count DESC LIMIT 1', [userId]);
       const weekRes: any = await db.getFirstAsync("SELECT SUM(quantity) as total FROM mortality WHERE userId = ? AND date >= date('now', '-7 days')", [userId]);
-      const activeBirds: any = await db.getFirstAsync('SELECT SUM(currentQuantity) as total FROM batches WHERE status = "active" AND userId = ?', [userId]);
+      const activeBirds: any = await db.getFirstAsync('SELECT SUM(initialQuantity) as total FROM batches WHERE userId = ?', [userId]);
+      //      const activeBirds: any = await db.getFirstAsync('SELECT SUM(initialQuantity) as total FROM batches WHERE status = "active" AND userId = ?', [userId]);
 
       setStats({
         total: totalRes?.total || 0,
         topCause: mostFreqCause ? CAUSE_LABELS[mostFreqCause.cause] : 'Aucune',
         weekPerts: weekRes?.total || 0,
-        rate: activeBirds?.total > 0 ? ((totalRes?.total || 0) / (activeBirds.total + (totalRes?.total || 0))) * 100 : 0
+        rate: activeBirds?.total > 0 ? ((totalRes?.total || 0) / activeBirds.total) * 100 : 0
       });
 
     } catch (error) {
@@ -263,9 +265,9 @@ export default function MortalityHistoryScreen() {
           {isLoading ? (
             <ActivityIndicator size="large" color={primary} style={{ marginTop: 20 }} />
           ) : filteredMortality.length === 0 ? (
-            <Card style={styles.emptyState}>
-              <Text style={styles.emptyText}>Aucun enregistrement trouvé</Text>
-            </Card>
+
+            <Text style={styles.emptyText}>Aucun enregistrement trouvé</Text>
+
           ) : (
             filteredMortality.map((item, index) => (
               <TouchableOpacity
@@ -273,14 +275,14 @@ export default function MortalityHistoryScreen() {
                 activeOpacity={0.7}
                 style={styles.mortalityItem}
               >
-                <View style={[styles.iconBox, { backgroundColor: CAUSE_BG[item.cause] || '#F8FAFC' }]}>
+                <View style={[styles.iconBox, { backgroundColor: CAUSE_BG[item.cause] || '#FFFFFF' }]}>
                   {CAUSE_ICON[item.cause] || <HelpCircle size={22} color="#94A3B8" />}
                 </View>
 
                 <View style={styles.itemContent}>
                   <View style={styles.itemHeader}>
                     <Text style={styles.itemLotName}>{item.lot_name}</Text>
-                    <Text style={styles.itemDate}>{new Date(item.date).toLocaleDateString()}</Text>
+                    <Text style={styles.itemDate}>{formatDisplayDate(item.date)}</Text>
                   </View>
 
                   <Text style={styles.itemObs} numberOfLines={1}>
@@ -288,7 +290,7 @@ export default function MortalityHistoryScreen() {
                   </Text>
 
                   <View style={styles.itemFooter}>
-                    <View style={[styles.causeBadge, { backgroundColor: CAUSE_BG[item.cause] || '#F8FAFC' }]}>
+                    <View style={[styles.causeBadge, { backgroundColor: CAUSE_BG[item.cause] || '#FFFFFF' }]}>
                       <Text style={[styles.causeBadgeText, { color: CAUSE_ICON[item.cause]?.props?.color || '#64748B' }]}>
                         {CAUSE_LABELS[item.cause] || 'Inconnu'}
                       </Text>
@@ -324,7 +326,7 @@ function StatCard({ label, value, subValue, icon }: any) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#FFFFFF',
   },
   header: {
     flexDirection: 'row',
@@ -351,7 +353,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 14,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#FFFFFF',
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
@@ -409,7 +411,7 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 16,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#FFFFFF',
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 4,
@@ -447,7 +449,7 @@ const styles = StyleSheet.create({
   searchContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#FFFFFF',
     borderRadius: 16,
     paddingHorizontal: 16,
     paddingVertical: 12,

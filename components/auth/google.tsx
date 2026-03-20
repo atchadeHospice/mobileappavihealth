@@ -41,7 +41,7 @@ export const SignInWithGoogle = () => {
     }
   };
   return (
-    <Button disabled={loading} onPress={handleGoogleSignIn}>
+    <Button loading={loading} onPress={handleGoogleSignIn}>
       <View
         style={{
           display: 'flex',
@@ -52,7 +52,7 @@ export const SignInWithGoogle = () => {
       >
         <Ionicons name='logo-google' size={20} color={secondary} />
         <Text style={{ color: secondary, fontWeight: 500 }}>
-          Login with Google
+          Se connecter avec Google
         </Text>
       </View>
     </Button>

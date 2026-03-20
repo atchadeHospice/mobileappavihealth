@@ -81,7 +81,7 @@ export default function LotsScreen() {
       setBatches(batchesRes);
 
       const breedsRes: any[] = await db.getAllAsync('SELECT id, name FROM breeds');
-      setBreeds([{ name: 'Toutes les races', value: 'all' }, ...breedsRes.map(b => ({ label: b.name, value: b.name }))]);
+      setBreeds([{ label: 'Toutes les races', value: 'all', id: 'all' }, ...breedsRes.map(b => ({ label: b.name, value: b.name, id: b.id }))]);
 
       const settings: any = await db.getFirstAsync('SELECT currency FROM settings WHERE userId = ? ORDER BY id ASC LIMIT 1', [userId]);
       if (settings) setCurrency(settings.currency);
@@ -166,9 +166,9 @@ export default function LotsScreen() {
             </View>
 
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
-              {breeds.map((chip: any) => (
+              {breeds.map((chip: any, index: number) => (
                 <TouchableOpacity
-                  key={chip.value || chip.label || chip.name}
+                  key={`breed-${chip.id || chip.value}-${index}`}
                   style={[
                     styles.chip,
                     selectedBreed === (chip.value || chip.name) && { backgroundColor: primary, borderColor: primary }
@@ -230,7 +230,7 @@ function BatchCard({ item, currency, onPress }: any) {
   const progress = currentQty / initialQty;
 
   let statusLabel = isActif ? 'SAIN' : 'ARCHIVÉ';
-  let statusColor = isActif ? '#22C55E' : '#64748B';
+  let statusColor = isActif ? '#064e3b' : '#64748B';
   let statusBg = isActif ? '#DCFCE7' : '#F1F5F9';
 
   if (isActif && deadCount > (initialQty * 0.05)) {
@@ -247,7 +247,7 @@ function BatchCard({ item, currency, onPress }: any) {
             <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
             <Text style={[styles.statusText, { color: statusColor }]}>{statusLabel}</Text>
           </View>
-          <TouchableOpacity style={styles.moreBtn}>
+          <TouchableOpacity style={styles.moreBtn} onPress={onPress}>
             <MoreVertical size={18} color="#94A3B8" />
           </TouchableOpacity>
         </View>
@@ -295,11 +295,11 @@ function BatchCard({ item, currency, onPress }: any) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
+  container: { flex: 1, backgroundColor: '#FFFFFF' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 24, paddingTop: Platform.OS === 'ios' ? 60 : 40, paddingBottom: 20, backgroundColor: 'white', borderBottomWidth: 1, borderBottomColor: '#F1F5F9', zIndex: 10 },
   headerLeading: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  backBtn: { width: 44, height: 44, borderRadius: 14, backgroundColor: '#F8FAFC', justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: '#F1F5F9' },
-  headerSubtitle: { fontSize: 10, fontWeight: '800', color: '#94A3B8', letterSpacing: 1.5 },
+  backBtn: { width: 44, height: 44, borderRadius: 14, backgroundColor: '#FFFFFF', justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: '#F1F5F9' },
+  headerSubtitle: { fontSize: 12, fontWeight: '800', color: '#94A3B8', letterSpacing: 1.5 },
   headerTitle: { fontSize: 18, fontWeight: '900', color: '#0F172A' },
   addPlusBtn: { width: 44, height: 44, borderRadius: 22, justifyContent: 'center', alignItems: 'center', elevation: 4, shadowColor: '#22C55E', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 8 },
   scrollContent: { paddingBottom: 60 },
@@ -310,39 +310,39 @@ const styles = StyleSheet.create({
   tabText: { fontSize: 14, fontWeight: '700', color: '#94A3B8' },
   activeTabText: { color: '#0F172A', fontWeight: '800' },
   filterCard: { padding: 16, borderRadius: 24, backgroundColor: 'white', borderWidth: 1, borderColor: '#F1F5F9', marginBottom: 24, elevation: 0, gap: 16 },
-  searchBox: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#F8FAFC', borderRadius: 14, paddingHorizontal: 16, paddingVertical: 12, gap: 12 },
+  searchBox: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderRadius: 14, paddingHorizontal: 16, paddingVertical: 12, gap: 12 },
   searchInput: { flex: 1, fontSize: 15, fontWeight: '600', color: '#0F172A', padding: 0 },
   chipRow: { gap: 8 },
   chip: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 12, backgroundColor: 'white', borderWidth: 1, borderColor: '#E2E8F0' },
   chipText: { fontSize: 12, fontWeight: '800', color: '#64748B' },
   resultsHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, paddingHorizontal: 4 },
   resultsBadge: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'white', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10, borderWidth: 1, borderColor: '#F1F5F9' },
-  resultsCount: { fontSize: 11, fontWeight: '900', color: '#0F172A', letterSpacing: 0.5 },
-  lastUpdate: { fontSize: 11, color: '#94A3B8', fontWeight: '600' },
+  resultsCount: { fontSize: 13, fontWeight: '900', color: '#0F172A', letterSpacing: 0.5 },
+  lastUpdate: { fontSize: 13, color: '#94A3B8', fontWeight: '600' },
   batchGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 24 },
   cardWrapper: { width: CARD_WIDTH },
   batchCard: { borderRadius: 28, backgroundColor: 'white', borderWidth: 1, borderColor: '#F1F5F9', padding: 0, overflow: 'hidden', elevation: 0 },
   cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 20, paddingBottom: 12 },
   statusBadge: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },
   statusDot: { width: 6, height: 6, borderRadius: 3 },
-  statusText: { fontSize: 10, fontWeight: '900', letterSpacing: 0.3 },
+  statusText: { fontSize: 12, fontWeight: '900', letterSpacing: 0.3 },
   moreBtn: { padding: 4 },
   cardBody: { paddingHorizontal: 20 },
   cardTitle: { fontSize: 18, fontWeight: '900', color: '#0F172A', marginBottom: 2 },
-  cardSubtitle: { fontSize: 12, color: '#94A3B8', fontWeight: '600', marginBottom: 20 },
+  cardSubtitle: { fontSize: 14, color: '#94A3B8', fontWeight: '600', marginBottom: 20 },
   progressContainer: { marginBottom: 24 },
   progressHeader: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 },
-  progressLabel: { fontSize: 11, fontWeight: '800', color: '#94A3B8' },
-  progressValue: { fontSize: 11, fontWeight: '900', color: '#0F172A' },
+  progressLabel: { fontSize: 13, fontWeight: '800', color: '#94A3B8' },
+  progressValue: { fontSize: 13, fontWeight: '900', color: '#0F172A' },
   progressBar: { height: 8, backgroundColor: '#F1F5F9', borderRadius: 4, overflow: 'hidden' },
   progressBarFill: { height: '100%', borderRadius: 4 },
-  statsRow: { flexDirection: 'row', justifyContent: 'space-between', backgroundColor: '#F8FAFC', padding: 16, borderRadius: 20, marginBottom: 20 },
+  statsRow: { flexDirection: 'row', justifyContent: 'space-between', backgroundColor: '#FFFFFF', padding: 16, borderRadius: 20, marginBottom: 20 },
   statBox: { alignItems: 'center', gap: 4 },
-  statLabel: { fontSize: 9, fontWeight: '900', color: '#94A3B8', letterSpacing: 0.5 },
+  statLabel: { fontSize: 11, fontWeight: '900', color: '#94A3B8', letterSpacing: 0.5 },
   statValue: { fontSize: 14, fontWeight: '900', color: '#0F172A' },
-  cardFooter: { padding: 16, paddingHorizontal: 20, backgroundColor: '#F8FAFC', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderTopWidth: 1, borderTopColor: '#F1F5F9' },
+  cardFooter: { padding: 16, paddingHorizontal: 20, backgroundColor: '#FFFFFF', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderTopWidth: 1, borderTopColor: '#F1F5F9' },
   aiIndicator: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  aiText: { fontSize: 10, fontWeight: '800', color: '#64748B', letterSpacing: 0.3 },
+  aiText: { fontSize: 12, fontWeight: '800', color: '#64748B', letterSpacing: 0.3 },
   emptyState: { flex: 1, paddingVertical: 80, alignItems: 'center', gap: 16 },
   emptyText: { fontSize: 14, color: '#94A3B8', fontWeight: '600' },
 });

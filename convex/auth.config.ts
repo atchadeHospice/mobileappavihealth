@@ -1,7 +1,7 @@
 export default {
   providers: [
     {
-      domain: process.env.CONVEX_SITE_URL,
+      domain: "https://sensible-firefly-525.convex.site",
       applicationID: "convex",
     },
   ],

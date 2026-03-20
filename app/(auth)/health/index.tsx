@@ -90,7 +90,7 @@ export default function HealthEncyclopedia() {
 
   if (loading && !refreshing) {
     return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F8FAFC', gap: 16 }}>
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#FFFFFF', gap: 16 }}>
         <ActivityIndicator size="large" color={primary} />
         <Text style={{ color: '#64748B', fontWeight: '700' }}>Chargement de l'encyclopédie...</Text>
       </View>
@@ -189,7 +189,7 @@ function DiseaseCard({ item, onPress }: { item: Disease; onPress: () => void }) 
           <Text style={styles.cardName} numberOfLines={1}>{item.name}</Text>
           {item.curable === 1 ? (
             <View style={styles.curableBadge}>
-              <Zap size={11} color="#22C55E" />
+              <Zap size={11} color="#205e36ff" />
               <Text style={styles.curableText}>SOIGNABLE</Text>
             </View>
           ) : (
@@ -233,35 +233,35 @@ function DiseaseCard({ item, onPress }: { item: Disease; onPress: () => void }) 
 // ─── STYLES ───────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
+  container: { flex: 1, backgroundColor: '#FFFFFF' },
 
   // Header
   header: { paddingHorizontal: 20, paddingTop: Platform.OS === 'ios' ? 60 : 40, paddingBottom: 14, backgroundColor: 'white', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: '#F1F5F9' },
-  backBtn: { width: 44, height: 44, borderRadius: 14, backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#F1F5F9', justifyContent: 'center', alignItems: 'center' },
+  backBtn: { width: 44, height: 44, borderRadius: 14, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#F1F5F9', justifyContent: 'center', alignItems: 'center' },
   headerCenter: { flex: 1, alignItems: 'center' },
   headerTitle: { fontSize: 17, fontWeight: '900', color: '#0F172A' },
-  headerSub: { fontSize: 11, color: '#94A3B8', fontWeight: '600', marginTop: 2 },
+  headerSub: { fontSize: 13, color: '#94A3B8', fontWeight: '600', marginTop: 2 },
   statsBubble: { alignItems: 'center', backgroundColor: '#F1F5F9', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 14 },
   statsBubbleNum: { fontSize: 16, fontWeight: '900', color: '#0F172A' },
-  statsBubbleLabel: { fontSize: 9, fontWeight: '800', color: '#94A3B8' },
+  statsBubbleLabel: { fontSize: 13, fontWeight: '800', color: '#94A3B8' },
 
   // Search
   searchWrapper: { paddingHorizontal: 16, paddingVertical: 12, backgroundColor: 'white' },
-  searchBox: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#F8FAFC', borderRadius: 14, paddingHorizontal: 14, height: 48, gap: 10, borderWidth: 1, borderColor: '#E2E8F0' },
+  searchBox: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderRadius: 14, paddingHorizontal: 14, height: 48, gap: 10, borderWidth: 1, borderColor: '#E2E8F0' },
   searchInput: { flex: 1, fontSize: 14, fontWeight: '600', color: '#0F172A' },
 
   // Filters
   filtersWrapper: { backgroundColor: 'white', paddingBottom: 14 },
   chipsScroll: { paddingHorizontal: 16, gap: 8 },
-  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12, backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0' },
-  chipText: { fontSize: 12, fontWeight: '800', color: '#64748B' },
+  chip: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 12, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E2E8F0' },
+  chipText: { fontSize: 14, fontWeight: '800', color: '#64748B' },
 
   countText: { paddingHorizontal: 20, paddingVertical: 10, fontSize: 10, fontWeight: '900', color: '#94A3B8', letterSpacing: 1 },
 
   listContent: { paddingHorizontal: 16, paddingBottom: 40, gap: 14 },
 
   // Disease card
-  card: { backgroundColor: 'white', borderRadius: 24, overflow: 'hidden', borderWidth: 1, borderColor: '#F1F5F9', elevation: 2, shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.05, shadowRadius: 10 },
+  card: { backgroundColor: 'white', borderRadius: 24, overflow: 'hidden', borderWidth: 0, borderColor: '#F1F5F9', elevation: 0, shadowColor: '#000', shadowOffset: { width: 0, height: 0 }, shadowOpacity: 0, shadowRadius: 0 },
   cardImageBox: { height: 130, justifyContent: 'center', alignItems: 'center', position: 'relative' },
   cardImage: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%' },
   riskOverlay: { position: 'absolute', top: 12, left: 12, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10 },
@@ -272,14 +272,14 @@ const styles = StyleSheet.create({
   cardName: { fontSize: 16, fontWeight: '900', color: '#0F172A', flex: 1, marginRight: 8 },
   curableBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#F0FDF4', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
   incurableBadge: { backgroundColor: '#FEF2F2' },
-  curableText: { fontSize: 9, fontWeight: '900', color: '#22C55E' },
-  sciName: { fontSize: 11, fontStyle: 'italic', color: '#94A3B8', fontWeight: '500' },
+  curableText: { fontSize: 12, fontWeight: '900', color: '#22C55E' },
+  sciName: { fontSize: 13, fontStyle: 'italic', color: '#94A3B8', fontWeight: '500' },
 
   statsRow: { flexDirection: 'row', gap: 6 },
-  statChip: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#F8FAFC', paddingHorizontal: 8, paddingVertical: 5, borderRadius: 8, borderWidth: 1, borderColor: '#F1F5F9' },
-  statVal: { fontSize: 10, fontWeight: '700', color: '#475569' },
+  statChip: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#FFFFFF', paddingHorizontal: 8, paddingVertical: 5, borderRadius: 8, borderWidth: 1, borderColor: '#F1F5F9' },
+  statVal: { fontSize: 12, fontWeight: '700', color: '#475569' },
 
   cardFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 2 },
   catBadge: { backgroundColor: '#F1F5F9', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },
-  catText: { fontSize: 11, fontWeight: '700', color: '#64748B' },
+  catText: { fontSize: 13, fontWeight: '700', color: '#64748B' },
 });

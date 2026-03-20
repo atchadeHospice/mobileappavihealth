@@ -164,7 +164,7 @@ export default function DiseaseDetailScreen() {
             <View style={[styles.badge, { backgroundColor: disease.riskColor || '#EF4444' }]}>
               <Text style={styles.badgeText}>RISQUE {disease.risk}</Text>
             </View>
-            <View style={[styles.badge, { backgroundColor: disease.curable ? '#22C55E' : '#64748B' }]}>
+            <View style={[styles.badge, { backgroundColor: disease.curable ? primary : '#64748B' }]}>
               <Text style={styles.badgeText}>{disease.curable ? 'CURABLE' : 'INCURABLE'}</Text>
             </View>
           </View>
@@ -173,154 +173,156 @@ export default function DiseaseDetailScreen() {
         </View>
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} style={styles.scrollContainer}>
-        <View style={styles.content}>
+      <View style={styles.scrollContainer}>
+        <ScrollView showsVerticalScrollIndicator={false} style={{ flex: 1 }}>
+          <View style={styles.content}>
 
-          {/* Stats Grid */}
-          <View style={styles.statsGrid}>
-            {stats.map((stat, i) => (
-              <View key={i} style={[styles.statItem, i < 2 && styles.statDivider]}>
-                <Text style={styles.statLabel}>{stat.label}</Text>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
-                  <stat.Icon size={16} color={stat.color} />
-                  <Text style={[styles.statValue, { color: stat.color }]}>{stat.value}</Text>
+            {/* Stats Grid */}
+            <View style={styles.statsGrid}>
+              {stats.map((stat, i) => (
+                <View key={i} style={[styles.statItem, i < 2 && styles.statDivider]}>
+                  <Text style={styles.statLabel}>{stat.label}</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
+                    <stat.Icon size={16} color={stat.color} />
+                    <Text style={[styles.statValue, { color: stat.color }]}>{stat.value}</Text>
+                  </View>
+                </View>
+              ))}
+            </View>
+
+            {/* Caractéristiques */}
+            {disease.characteristics ? (
+              <View style={styles.section}>
+                <View style={styles.sectionHeader}>
+                  <Info size={20} color={primary} />
+                  <Text style={styles.sectionTitle}>Caractéristiques</Text>
+                </View>
+                <Text style={styles.sectionBody}>{disease.characteristics}</Text>
+              </View>
+            ) : null}
+
+            {/* Symptômes */}
+            {symptoms.length > 0 && (
+              <View style={styles.section}>
+                <View style={styles.sectionHeader}>
+                  <AlertTriangle size={20} color="#F59E0B" />
+                  <Text style={styles.sectionTitle}>Symptômes Clés</Text>
+                </View>
+                <View style={{ gap: 12 }}>
+                  {symptoms.map(sym => (
+                    <View key={sym.id} style={styles.symptomCard}>
+                      <View style={styles.symptomBullet} />
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.symptomTitle}>{sym.title}</Text>
+                        <Text style={styles.symptomDesc}>{sym.description}</Text>
+                      </View>
+                    </View>
+                  ))}
                 </View>
               </View>
-            ))}
-          </View>
+            )}
 
-          {/* Caractéristiques */}
-          {disease.characteristics ? (
-            <View style={styles.section}>
-              <View style={styles.sectionHeader}>
-                <Info size={20} color={primary} />
-                <Text style={styles.sectionTitle}>Caractéristiques</Text>
-              </View>
-              <Text style={styles.sectionBody}>{disease.characteristics}</Text>
-            </View>
-          ) : null}
+            {/* Traitements */}
+            {treatments.length > 0 && (
+              <View style={styles.section}>
+                <Text style={styles.sectionTitle}>Traitements & Remèdes</Text>
 
-          {/* Symptômes */}
-          {symptoms.length > 0 && (
-            <View style={styles.section}>
-              <View style={styles.sectionHeader}>
-                <AlertTriangle size={20} color="#F59E0B" />
-                <Text style={styles.sectionTitle}>Symptômes Clés</Text>
-              </View>
-              <View style={{ gap: 12 }}>
-                {symptoms.map(sym => (
-                  <View key={sym.id} style={styles.symptomCard}>
-                    <View style={styles.symptomBullet} />
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.symptomTitle}>{sym.title}</Text>
-                      <Text style={styles.symptomDesc}>{sym.description}</Text>
-                    </View>
-                  </View>
-                ))}
-              </View>
-            </View>
-          )}
+                {/* Onglets switching */}
+                <View style={styles.tabContainer}>
+                  <TouchableOpacity
+                    onPress={() => setActiveTreatmentTab('pharma')}
+                    style={[styles.tabItem, activeTreatmentTab === 'pharma' && styles.tabItemActive]}
+                  >
+                    <Text style={[styles.tabText, activeTreatmentTab === 'pharma' && styles.tabTextActive]}>
+                      Pharmacie ({pharmaCount})
+                    </Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    onPress={() => setActiveTreatmentTab('natural')}
+                    style={[styles.tabItem, activeTreatmentTab === 'natural' && styles.tabItemActive]}
+                  >
+                    <Text style={[styles.tabText, activeTreatmentTab === 'natural' && styles.tabTextActive]}>
+                      Naturel ({naturalCount})
+                    </Text>
+                  </TouchableOpacity>
+                </View>
 
-          {/* Traitements */}
-          {treatments.length > 0 && (
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Traitements & Remèdes</Text>
+                <View style={{ gap: 16, marginTop: 16 }}>
+                  {visibleTreatments.map(item => {
+                    const isPharma = item.treatmentType === 'pharma';
+                    const canNavigate = isPharma && !!item.medicationSlug;
 
-              {/* Onglets switching */}
-              <View style={styles.tabContainer}>
-                <TouchableOpacity
-                  onPress={() => setActiveTreatmentTab('pharma')}
-                  style={[styles.tabItem, activeTreatmentTab === 'pharma' && styles.tabItemActive]}
-                >
-                  <Text style={[styles.tabText, activeTreatmentTab === 'pharma' && styles.tabTextActive]}>
-                    💊 Pharmacie ({pharmaCount})
-                  </Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  onPress={() => setActiveTreatmentTab('natural')}
-                  style={[styles.tabItem, activeTreatmentTab === 'natural' && styles.tabItemActive]}
-                >
-                  <Text style={[styles.tabText, activeTreatmentTab === 'natural' && styles.tabTextActive]}>
-                    🌿 Naturel ({naturalCount})
-                  </Text>
-                </TouchableOpacity>
-              </View>
-
-              <View style={{ gap: 16, marginTop: 16 }}>
-                {visibleTreatments.map(item => {
-                  const isPharma = item.treatmentType === 'pharma';
-                  const canNavigate = isPharma && !!item.medicationSlug;
-
-                  const cardContent = (
-                    <Card style={StyleSheet.flatten([
-                      styles.treatmentCard,
-                      isPharma ? { borderLeftColor: primary, borderLeftWidth: 4 } : undefined
-                    ])}>
-                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <Text style={[styles.treatmentTitle, { flex: 1 }]}>{item.title}</Text>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                          {isPharma
-                            ? <FlaskConical size={18} color={primary} />
-                            : <Leaf size={18} color="#22C55E" />
-                          }
-                          {canNavigate && <ChevronRight size={16} color="#CBD5E1" />}
+                    const cardContent = (
+                      <Card style={StyleSheet.flatten([
+                        styles.treatmentCard,
+                        isPharma ? { borderLeftColor: primary, borderLeftWidth: 4 } : undefined
+                      ])}>
+                        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <Text style={[styles.treatmentTitle, { flex: 1 }]}>{item.title}</Text>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                            {isPharma
+                              ? <FlaskConical size={18} color={primary} />
+                              : <Leaf size={18} color="#22C55E" />
+                            }
+                            {canNavigate && <ChevronRight size={16} color="#CBD5E1" />}
+                          </View>
                         </View>
-                      </View>
-                      <Text style={styles.treatmentDesc}>{item.description}</Text>
-                      <View style={styles.treatmentFooter}>
-                        <View style={styles.dosageBadge}>
-                          <Text style={styles.dosageText}>DOSAGE: {item.dosage}</Text>
+                        <Text style={styles.treatmentDesc}>{item.description}</Text>
+                        <View style={styles.treatmentFooter}>
+                          <View style={styles.dosageBadge}>
+                            <Text style={styles.dosageText}>DOSAGE: {item.dosage}</Text>
+                          </View>
+                          {/* {isPharma && (
+                            <Text style={[styles.stockText, { color: item.stock ? '#22C55E' : '#94A3B8' }]}>
+                              {item.stock ? 'EN STOCK' : 'RUPTURE'}
+                            </Text>
+                          )} */}
                         </View>
-                        {isPharma && (
-                          <Text style={[styles.stockText, { color: item.stock ? '#22C55E' : '#94A3B8' }]}>
-                            {item.stock ? 'EN STOCK' : 'RUPTURE'}
-                          </Text>
-                        )}
-                      </View>
-                    </Card>
-                  );
-
-                  if (canNavigate) {
-                    return (
-                      <TouchableOpacity
-                        key={item.id}
-                        activeOpacity={0.85}
-                        onPress={() => router.push({
-                          pathname: '/med-feed/[id]',
-                          params: { id: item.medicationSlug! }
-                        } as any)}
-                      >
-                        {cardContent}
-                      </TouchableOpacity>
+                      </Card>
                     );
-                  }
-                  return <View key={item.id}>{cardContent}</View>;
-                })}
-              </View>
-            </View>
-          )}
 
-          {/* Conseils pratiques */}
-          {advice.length > 0 && (
-            <Card style={styles.adviceCard}>
-              <View style={styles.adviceHeader}>
-                <Lightbulb size={24} color="#F59E0B" />
-                <Text style={styles.adviceTitle}>Conseils Pratiques</Text>
+                    if (canNavigate) {
+                      return (
+                        <TouchableOpacity
+                          key={item.id}
+                          activeOpacity={0.85}
+                          onPress={() => router.push({
+                            pathname: '/med-feed/[id]',
+                            params: { id: item.medicationSlug! }
+                          } as any)}
+                        >
+                          {cardContent}
+                        </TouchableOpacity>
+                      );
+                    }
+                    return <View key={item.id}>{cardContent}</View>;
+                  })}
+                </View>
               </View>
-              <View style={{ gap: 12 }}>
-                {advice.map(a => (
-                  <View key={a.id} style={{ flexDirection: 'row', gap: 12 }}>
-                    <CheckCircle2 size={16} color="#22C55E" style={{ marginTop: 2 }} />
-                    <Text style={styles.adviceItem}>{a.advice}</Text>
-                  </View>
-                ))}
-              </View>
-            </Card>
-          )}
+            )}
 
-          <View style={{ height: 40 }} />
-        </View>
-      </ScrollView>
+            {/* Conseils pratiques */}
+            {advice.length > 0 && (
+              <Card style={styles.adviceCard}>
+                <View style={styles.adviceHeader}>
+                  <Lightbulb size={24} color="#F59E0B" />
+                  <Text style={styles.adviceTitle}>Conseils Pratiques</Text>
+                </View>
+                <View style={{ gap: 12 }}>
+                  {advice.map(a => (
+                    <View key={a.id} style={{ flexDirection: 'row', gap: 12 }}>
+                      <CheckCircle2 size={16} color="#22C55E" style={{ marginTop: 2 }} />
+                      <Text style={styles.adviceItem}>{a.advice}</Text>
+                    </View>
+                  ))}
+                </View>
+              </Card>
+            )}
+
+            <View style={{ height: 40 }} />
+          </View>
+        </ScrollView>
+      </View>
     </View>
   );
 }

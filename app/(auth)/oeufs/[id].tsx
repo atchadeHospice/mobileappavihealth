@@ -183,6 +183,7 @@ export default function EggProductionDetailScreen() {
           <Text style={styles.sectionLabel}>OBSERVATIONS</Text>
           <Input
             value={observations}
+            placeholder="Ajouter des observations"
             onChangeText={setObservations}
             type="textarea"
             rows={3}

@@ -180,8 +180,8 @@ export default function EggProductionScreen() {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
-          <ChevronLeft size={20} color={primary} />
+        <TouchableOpacity style={[styles.backBtn, { backgroundColor: primary }]} onPress={() => router.back()}>
+          <ChevronLeft size={20} color='white' />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Production d'Œufs</Text>
         <TouchableOpacity style={[styles.plusBtn, { backgroundColor: primary }]} onPress={() => router.push('/oeufs/add' as any)}>
@@ -240,7 +240,7 @@ export default function EggProductionScreen() {
             </View>
             {selectedLot !== 'all' && (
               <View style={styles.trendBadge}>
-                <ArrowUpRight size={14} color="#22C55E" />
+                <ArrowUpRight size={14} color={primary} />
                 <Text style={styles.trendText}>{stats.rate.toFixed(1)}% de ponte</Text>
               </View>
             )}
@@ -285,19 +285,19 @@ export default function EggProductionScreen() {
                     <CheckCircle2 size={18} color="#22C55E" />
                   </View>
                   <View style={styles.recordDetails}>
-                    <Text style={styles.recordSub}>{"📦 Lot: "}<Text style={styles.recordValue}>{record.lot_title}</Text></Text>
-                    <Text style={styles.recordSub}>{"🥚 Qte: "}<Text style={styles.recordValue}>{record.quantity}</Text></Text>
+                    <Text style={styles.recordSub}>{"Lot: "}<Text style={styles.recordValue}>{record.lot_title}</Text></Text>
+                    <Text style={styles.recordSub}>{"Qte: "}<Text style={styles.recordValue}>{record.quantity}</Text></Text>
                   </View>
                 </View>
-                <TouchableOpacity style={styles.editBtn}>
+                {/* <TouchableOpacity style={styles.editBtn}>
                   <Edit3 size={18} color="#94A3B8" />
-                </TouchableOpacity>
+                </TouchableOpacity> */}
               </TouchableOpacity>
             );
           })
         )}
 
-        <View style={styles.aiInsightCard}>
+        {/* <View style={styles.aiInsightCard}>
           <View style={styles.aiIconBox}>
             <LayoutDashboard size={20} color="#22C55E" />
           </View>
@@ -305,14 +305,14 @@ export default function EggProductionScreen() {
             <Text style={styles.aiTitle}>Analyses IA disponibles</Text>
             <Text style={styles.aiDesc}>{"Production stable. Pensez à vérifier la qualité de l'aliment si le taux baisse."}</Text>
           </View>
-        </View>
+        </View> */}
       </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
+  container: { flex: 1, backgroundColor: '#FFFFFF' },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -372,7 +372,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'white', padding: 16, borderRadius: 20,
     marginBottom: 12, borderWidth: 1, borderColor: '#F1F5F9',
   },
-  dateBox: { width: 55, height: 55, borderRadius: 14, backgroundColor: '#F8FAFC', justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: '#E2E8F0' },
+  dateBox: { width: 55, height: 55, borderRadius: 14, backgroundColor: '#FFFFFF', justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: '#E2E8F0' },
   dateMonth: { fontSize: 11, fontWeight: '900', color: '#94A3B8' },
   dateDay: { fontSize: 18, fontWeight: '900', color: '#0F172A' },
   recordInfo: { flex: 1, gap: 4 },
@@ -381,7 +381,7 @@ const styles = StyleSheet.create({
   recordDetails: { flexDirection: 'row', gap: 12 },
   recordSub: { fontSize: 12, color: '#64748B' },
   recordValue: { fontWeight: '800', color: '#334155' },
-  editBtn: { width: 36, height: 36, borderRadius: 10, backgroundColor: '#F8FAFC', justifyContent: 'center', alignItems: 'center', position: 'absolute', right: 16, top: 16 },
+  editBtn: { width: 36, height: 36, borderRadius: 10, backgroundColor: '#FFFFFF', justifyContent: 'center', alignItems: 'center', position: 'absolute', right: 16, top: 16 },
   aiInsightCard: {
     flexDirection: 'row', gap: 15, alignItems: 'center',
     backgroundColor: '#F0FDF4', padding: 20, borderRadius: 24,

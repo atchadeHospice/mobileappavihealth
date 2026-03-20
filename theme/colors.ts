@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 export const Fonts = Platform.select({
   ios: {
     /** iOS `UIFontDescriptorSystemDesignDefault` */
-    sans: 'system-ui',
+    sans: 'Inter',
     /** iOS `UIFontDescriptorSystemDesignSerif` */
     serif: 'ui-serif',
     /** iOS `UIFontDescriptorSystemDesignRounded` */
@@ -12,13 +12,13 @@ export const Fonts = Platform.select({
     mono: 'ui-monospace',
   },
   default: {
-    sans: 'normal',
+    sans: 'Inter',
     serif: 'serif',
     rounded: 'normal',
     mono: 'monospace',
   },
   web: {
-    sans: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
+    sans: "Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
     serif: "Georgia, 'Times New Roman', serif",
     rounded:
       "'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif",
@@ -40,7 +40,9 @@ export const lightColors = {
   popoverForeground: '#000000',
 
   // Primary colors
-  primary: '#22C55E',
+  //primary: '#22C55E',
+  primary: '#064e3b',
+  //  #064e3b
   primaryForeground: '#FFFFFF',
 
   // Secondary colors
@@ -103,79 +105,157 @@ export const lightColors = {
 };
 
 export const darkColors = {
+  // // Base colors
+  // background: '#000000',
+  // foreground: '#FFFFFF',
+
+  // // Card colors
+  // card: '#1C1C1E',
+  // cardForeground: '#FFFFFF',
+
+  // // Popover colors
+  // popover: '#18181b',
+  // popoverForeground: '#FFFFFF',
+
+  // // Primary colors
+  // primary: '#064e3b',
+  // primaryForeground: '#000000',
+
+  // // Secondary colors
+  // secondary: '#1C1C1E',
+  // secondaryForeground: '#FFFFFF',
+
+  // // Muted colors
+  // muted: '#78788033',
+  // mutedForeground: '#a1a1aa',
+
+  // // Accent colors
+  // accent: '#1C1C1E',
+  // accentForeground: '#FFFFFF',
+
+  // // Destructive colors
+  // destructive: '#dc2626',
+  // destructiveForeground: '#FFFFFF',
+
+  // // Border and input - using alpha values for better blending
+  // border: '#38383A',
+  // input: 'rgba(255, 255, 255, 0.15)',
+  // ring: '#71717a',
+
+  // // Text colors
+  // text: '#FFFFFF',
+  // textMuted: '#a1a1aa',
+
+  // // Legacy support for existing components
+  // tint: '#13ec25',
+  // icon: '#a1a1aa',
+  // tabIconDefault: '#a1a1aa',
+  // tabIconSelected: '#13ec25',
+
+  // // Default buttons, links, Send button, selected tabs
+  // blue: '#0A84FF',
+
+  // // Success states, FaceTime buttons, completed tasks
+  // green: '#30D158',
+
+  // // Delete buttons, error states, critical alerts
+  // red: '#FF453A',
+
+  // // VoiceOver highlights, warning states
+  // orange: '#FF9F0A',
+
+  // // Notes app accent, Reminders highlights
+  // yellow: '#FFD60A',
+
+  // // Pink accent color for various UI elements
+  // pink: '#FF375F',
+
+  // // Purple accent for creative apps and features
+  // purple: '#BF5AF2',
+
+  // // Teal accent for communication features
+  // teal: '#64D2FF',
+
+  // // Indigo accent for system features
+  // indigo: '#5E5CE6',
+
+
+
   // Base colors
-  background: '#000000',
-  foreground: '#FFFFFF',
+  background: '#FFFFFF',
+  foreground: '#000000',
 
   // Card colors
-  card: '#1C1C1E',
-  cardForeground: '#FFFFFF',
+  card: '#F2F2F7',
+  cardForeground: '#000000',
 
   // Popover colors
-  popover: '#18181b',
-  popoverForeground: '#FFFFFF',
+  popover: '#F2F2F7',
+  popoverForeground: '#000000',
 
   // Primary colors
-  primary: '#22C55E',
-  primaryForeground: '#000000',
+  //primary: '#22C55E',
+  primary: '#064e3b',
+  //  #064e3b
+  primaryForeground: '#FFFFFF',
 
   // Secondary colors
-  secondary: '#1C1C1E',
-  secondaryForeground: '#FFFFFF',
+  secondary: '#F2F2F7',
+  secondaryForeground: '#18181b',
 
   // Muted colors
   muted: '#78788033',
-  mutedForeground: '#a1a1aa',
+  mutedForeground: '#71717a',
 
   // Accent colors
-  accent: '#1C1C1E',
-  accentForeground: '#FFFFFF',
+  accent: '#F2F2F7',
+  accentForeground: '#18181b',
 
   // Destructive colors
-  destructive: '#dc2626',
+  destructive: '#ef4444',
   destructiveForeground: '#FFFFFF',
 
-  // Border and input - using alpha values for better blending
-  border: '#38383A',
-  input: 'rgba(255, 255, 255, 0.15)',
-  ring: '#71717a',
+  // Border and input
+  border: '#C6C6C8',
+  input: '#e4e4e7',
+  ring: '#a1a1aa',
 
   // Text colors
-  text: '#FFFFFF',
-  textMuted: '#a1a1aa',
+  text: '#000000',
+  textMuted: '#71717a',
 
   // Legacy support for existing components
   tint: '#13ec25',
-  icon: '#a1a1aa',
-  tabIconDefault: '#a1a1aa',
+  icon: '#71717a',
+  tabIconDefault: '#71717a',
   tabIconSelected: '#13ec25',
 
   // Default buttons, links, Send button, selected tabs
-  blue: '#0A84FF',
+  blue: '#007AFF',
 
   // Success states, FaceTime buttons, completed tasks
-  green: '#30D158',
+  green: '#34C759',
 
   // Delete buttons, error states, critical alerts
-  red: '#FF453A',
+  red: '#FF3B30',
 
   // VoiceOver highlights, warning states
-  orange: '#FF9F0A',
+  orange: '#FF9500',
 
   // Notes app accent, Reminders highlights
-  yellow: '#FFD60A',
+  yellow: '#FFCC00',
 
   // Pink accent color for various UI elements
-  pink: '#FF375F',
+  pink: '#FF2D92',
 
   // Purple accent for creative apps and features
-  purple: '#BF5AF2',
+  purple: '#AF52DE',
 
   // Teal accent for communication features
-  teal: '#64D2FF',
+  teal: '#5AC8FA',
 
   // Indigo accent for system features
-  indigo: '#5E5CE6',
+  indigo: '#5856D6',
 };
 
 export const Colors = {

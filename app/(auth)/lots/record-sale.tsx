@@ -7,6 +7,7 @@ import { View } from '@/components/ui/view';
 import { Input } from '@/components/ui/input';
 import { Picker } from '@/components/ui/picker';
 import { DatePicker } from '@/components/ui/date-picker';
+import { formatLocalISO, formatDisplayDate } from '@/utils/date';
 import { useColor } from '@/hooks/useColor';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
@@ -16,7 +17,8 @@ import {
   TouchableOpacity,
   KeyboardAvoidingView,
   Dimensions,
-  Alert
+  Alert,
+  ActivityIndicator
 } from 'react-native';
 import {
   Package,
@@ -33,6 +35,8 @@ import {
 } from 'lucide-react-native';
 
 import { useLocalUser } from '@/hooks/useLocalUser';
+import { useSubscription } from '@/hooks/useSubscription';
+import { Paywall } from '@/components/ui/paywall';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const IS_DESKTOP = Platform.OS === 'web' && SCREEN_WIDTH > 768;
@@ -44,10 +48,24 @@ export default function RecordSaleScreen() {
   const router = useRouter();
   const db = useSQLiteContext();
   const { localUser, loading: userLoading } = useLocalUser();
+  const { isSubscribed, plan, loading: subLoading } = useSubscription();
+
+  const isEligible = useMemo(() => {
+    if (!isSubscribed || !plan) return false;
+    const p = plan.toLowerCase();
+    return (
+      p.includes('expert') ||
+      p.includes('semestr') ||
+      p.includes('6 mois') ||
+      p.includes('annu') ||
+      p.includes('premium') ||
+      p.includes('yearly')
+    );
+  }, [isSubscribed, plan]);
 
   const [selectedLot, setSelectedLot] = useState<string>(Array.isArray(id) ? id[0] : (id || ''));
-  const [quantity, setQuantity] = useState('1');
-  const [unitPrice, setUnitPrice] = useState('150.00');
+  const [quantity, setQuantity] = useState('');
+  const [unitPrice, setUnitPrice] = useState('');
   const [buyerName, setBuyerName] = useState('');
   const [contactNumber, setContactNumber] = useState('');
   const [saleDate, setSaleDate] = useState<Date>(new Date());
@@ -123,8 +141,8 @@ export default function RecordSaleScreen() {
 
     try {
       await db.runAsync(
-        'INSERT INTO sales (userId, batchId, date, quantity, price, customer) VALUES (?, ?, ?, ?, ?, ?)',
-        [localUser.userId, selectedLot, saleDate.toISOString().split('T')[0], parseInt(quantity), parseFloat(unitPrice), buyerName]
+        'INSERT INTO sales (userId, batchId, date, quantity, price, customer, contact) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        [localUser.userId, selectedLot, formatLocalISO(saleDate), parseInt(quantity), parseFloat(unitPrice), buyerName, contactNumber]
       );
 
       await db.runAsync(
@@ -149,12 +167,24 @@ export default function RecordSaleScreen() {
     return (q * p).toLocaleString();
   }, [quantity, unitPrice]);
 
+  if (subLoading || userLoading) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#FFFFFF' }}>
+        <ActivityIndicator size="large" color={primary} />
+      </View>
+    );
+  }
+
+  // Suppression de la vérification d'éligibilité pour laisser la page visible à tous
+
+
   const lotOptions = lots.map(b => ({ label: b.title, value: b.id.toString() }));
 
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={{ flex: 1, backgroundColor: '#F8FAFC' }}
+      style={{ flex: 1, backgroundColor: '#FFFFFF' }}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}
     >
       <View style={styles.container}>
         {/* Header */}
@@ -184,7 +214,7 @@ export default function RecordSaleScreen() {
             <Card style={styles.formCard}>
               <View style={styles.sectionHeader}>
                 <View style={[styles.sectionIcon, { backgroundColor: '#F0FDF4' }]}>
-                  <Package size={18} color="#22C55E" />
+                  <Package size={18} color={primary} />
                 </View>
                 <Text style={styles.sectionLabel}>DÉTAILS DE LA TRANSACTION</Text>
               </View>
@@ -217,7 +247,7 @@ export default function RecordSaleScreen() {
                     value={unitPrice}
                     onChangeText={setUnitPrice}
                     keyboardType="numeric"
-                    placeholder="0.00"
+                    placeholder="0"
                     icon={CircleDollarSign}
                     rightComponent={<Text style={{ fontWeight: '800', color: '#94A3B8' }}>{currency}</Text>}
                   />
@@ -269,7 +299,7 @@ export default function RecordSaleScreen() {
             {/* Date Category */}
             <Card style={StyleSheet.flatten([styles.formCard, { marginTop: 20 }])}>
               <View style={styles.sectionHeader}>
-                <View style={[styles.sectionIcon, { backgroundColor: '#F8FAFC' }]}>
+                <View style={[styles.sectionIcon, { backgroundColor: '#FFFFFF' }]}>
                   <Calendar size={18} color="#64748B" />
                 </View>
                 <Text style={styles.sectionLabel}>DATE DE VENTE</Text>
@@ -288,7 +318,7 @@ export default function RecordSaleScreen() {
             {/* Confirm Button */}
             <Button
               onPress={handleSubmit}
-              style={[styles.confirmBtn, { backgroundColor: '#10B981' }]}
+              style={[styles.confirmBtn, { backgroundColor: primary }]}
             >
               <Text style={styles.confirmBtnText}>Enregistrer la Vente</Text>
               <Check size={20} color="white" strokeWidth={3} />
@@ -298,7 +328,7 @@ export default function RecordSaleScreen() {
             {recentSales.length > 0 && (
               <View style={{ marginTop: 32 }}>
                 <View style={[styles.sectionHeader, { marginBottom: 16 }]}>
-                  <View style={[styles.sectionIcon, { backgroundColor: '#F8FAFC' }]}>
+                  <View style={[styles.sectionIcon, { backgroundColor: '#FFFFFF' }]}>
                     <TrendingUp size={18} color="#64748B" />
                   </View>
                   <Text style={styles.sectionLabel}>VENTES RÉCENTES DE CE LOT</Text>
@@ -308,7 +338,7 @@ export default function RecordSaleScreen() {
                   <View key={sale.id} style={styles.recentSaleItem}>
                     <View style={styles.recentSaleInfo}>
                       <Text style={styles.recentSaleBuyer}>{sale.customer || 'Client anonyme'}</Text>
-                      <Text style={styles.recentSaleDate}>{new Date(sale.date).toLocaleDateString()}</Text>
+                      <Text style={styles.recentSaleDate}>{formatDisplayDate(sale.date)}</Text>
                     </View>
                     <View style={styles.recentSaleAmount}>
                       <Text style={styles.recentSaleQty}>{sale.quantity} unités</Text>
@@ -335,7 +365,7 @@ export default function RecordSaleScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#FFFFFF',
   },
   header: {
     flexDirection: 'row',
@@ -358,7 +388,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 14,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#FFFFFF',
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,

@@ -99,9 +99,10 @@ const AreaSeries = ({
   seriesIndex, stackedData, maxValue, chartHeight, innerChartWidth,
   padding, height, animationProgress, seriesColors
 }: any) => {
+  const safeMax = maxValue > 0 ? maxValue : 1;
   const topPoints = stackedData.map((point: any, pointIndex: number) => ({
     x: padding + (stackedData.length > 1 ? (pointIndex / (stackedData.length - 1)) * innerChartWidth : innerChartWidth / 2),
-    y: padding + ((maxValue - point.cumulative[seriesIndex]) / maxValue) * chartHeight,
+    y: padding + ((safeMax - point.cumulative[seriesIndex]) / safeMax) * chartHeight,
   }));
 
   const bottomPoints = stackedData.map((point: any, pointIndex: number) => ({
@@ -137,7 +138,7 @@ export const StackedAreaChart = ({
 
   const {
     height = 200,
-    padding = 20,
+    padding = 34, // Augmenté pour laisser de la place aux labels (Y)
     showGrid = true,
     showLabels = true,
     animated = true,
@@ -220,21 +221,46 @@ export const StackedAreaChart = ({
           ))}
         </Defs>
 
-        {/* Grid lines */}
+        {/* Grid lines and Y-Axis Labels */}
         {showGrid && (
           <G>
-            {[0, 0.25, 0.5, 0.75, 1].map((ratio, index) => (
-              <Line
-                key={`grid-${index}`}
-                x1={padding}
-                y1={padding + ratio * chartHeight}
-                x2={chartWidth - padding}
-                y2={padding + ratio * chartHeight}
-                stroke={mutedColor}
-                strokeWidth={0.5}
-                opacity={0.3}
-              />
-            ))}
+            {[0, 0.25, 0.5, 0.75, 1].map((ratio, index) => {
+              const yPos = padding + ratio * chartHeight;
+              // Calcul de la valeur proportionnelle (1 -> 0, 0 -> maxValue)
+              const labelValue = maxValue > 0 ? (maxValue * (1 - ratio)) : 0;
+
+              // Formatage: abrège les grands nombres (ex: 1500 -> 1.5k)
+              const formatValue = (val: number) => {
+                if (val === 0) return '0';
+                if (val >= 1000000) return (val / 1000000).toFixed(1) + 'M';
+                if (val >= 1000) return (val / 1000).toFixed(1) + 'k';
+                return Math.round(val).toString();
+              };
+
+              return (
+                <G key={`grid-${index}`}>
+                  <Line
+                    x1={padding}
+                    y1={yPos}
+                    x2={chartWidth - padding}
+                    y2={yPos}
+                    stroke={mutedColor}
+                    strokeWidth={0.5}
+                    opacity={0.3}
+                  />
+                  {/* Valeurs sur l'axe des ordonnées (gauche) */}
+                  <SvgText
+                    x={padding - 5}
+                    y={yPos + 4} // +4 pour centrer verticalement avec la ligne
+                    fontSize={10}
+                    fill={mutedColor}
+                    textAnchor="end" // Aligne le texte à la droite (vers la ligne)
+                  >
+                    {formatValue(labelValue)}
+                  </SvgText>
+                </G>
+              );
+            })}
           </G>
         )}
 
